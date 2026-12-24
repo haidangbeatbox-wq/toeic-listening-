@@ -1,0 +1,9 @@
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.zip
+*.bundle
+NgheNe-*-tien-do-*.json
+.env
+.env.*

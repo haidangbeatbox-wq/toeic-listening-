@@ -1,0 +1,32 @@
+# NgheNè · TOEIC Listening
+
+Luyện nghe ETS 2023 với 10 đề, 1.000 câu, nghe điền từ, gõ từ vựng, ôn lại câu sai và thi thử. Mốc 400+ là mục tiêu tự luyện. Số câu đúng trong bài thi thử không phải điểm chính thức của ETS.
+
+## Mở trên máy tính
+
+Chọn **Code → Download ZIP** rồi giải nén toàn bộ vào một thư mục, chẳng hạn `D:\NgheNe`. Mở `index.html` bằng Chrome, Edge hoặc Firefox. Hãy giữ nguyên các tệp âm thanh và thư mục con.
+
+Nếu trình duyệt chặn tệp cục bộ, dùng GitHub Pages hoặc mở Terminal trong thư mục chứa `index.html` và chạy `python -m http.server 3000 --bind 127.0.0.1`. Truy cập <http://127.0.0.1:3000/>. Dùng cùng địa chỉ và cổng mỗi lần để giữ tiến độ.
+
+## Học từng bước
+
+1. Chọn đề trên thanh đầu trang. Đợi đề và âm thanh tải xong.
+2. Nghe ở 0.65x hoặc 0.8x, chọn đáp án và bấm **Kiểm tra**.
+3. Trong **Từ vựng cần nhớ**, bấm loa để nghe riêng từ hoặc cụm từ. Bấm **Nghe cả câu** để xem ngữ cảnh và nghe lại câu đó. Gõ đúng từng mục để sang câu tiếp theo.
+4. Trong **Nghe điền từ**, gõ lần lượt từng từ. Nếu sai, nghe lại chậm và dùng **Gợi ý**. Chỉ khi đúng cả câu mới mở được câu sau.
+5. Thử nghe lại ở 1x, ôn các câu sai và làm một bài thi thử chưa từng luyện.
+
+## Lưu và chuyển tiến độ
+
+- Tiến độ được lưu riêng theo đề trong trình duyệt, gồm đáp án, câu đã lưu, các mục từ, chữ đang gõ, số lần sai, bài thi đang làm và kết quả đã nộp.
+- Khi thi thử, chọn **Nộp bài → Lưu và thoát** để dừng mà không chấm điểm. Vào **Thi thử → Nghe tiếp** để tiếp tục. Nếu đóng trang đột ngột, vị trí có thể lùi vài giây.
+- Để chuyển từ trang cũ, đổi máy hoặc đổi trình duyệt, chọn đúng Test, nhấn ảnh đại diện rồi **Tải bản sao**. Sang trang mới, mở cùng Test và chọn **Khôi phục**. Mỗi tệp JSON chứa tiến độ của một đề. Khôi phục thay thế dữ liệu của đề đó.
+- Tiến độ không tự đồng bộ giữa GitHub Pages, bản ngoại tuyến và các tên miền khác. Xóa dữ liệu trình duyệt hoặc đóng cửa sổ riêng tư có thể làm mất tiến độ. Không đưa tệp sao lưu cá nhân lên kho mã.
+
+## GitHub Pages
+
+Trang tĩnh dùng đường dẫn tương đối. Trong **Settings → Pages**, chọn **Deploy from a branch**, nhánh **main**, thư mục **/ (root)**. Giữ `.nojekyll` và toàn bộ tệp. Không cần cài thư viện hay máy chủ riêng. Nút phát âm thanh của trình duyệt cần thao tác của người học.
+
+## Học liệu
+
+Đề và đáp án dựa trên bộ ETS TOEIC Regular Test Practice 1000 Vol. 1 LC (YBM, 2023). Xem **Nguồn học liệu** cuối từng bài để biết nguồn âm thanh, hình và ghi công. Lời chép từ bản quét, bản dịch có hỗ trợ tự động và mốc cắt âm thanh có thể còn sai. Đây là công cụ tự học độc lập.
