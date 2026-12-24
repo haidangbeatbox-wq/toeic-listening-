@@ -116,9 +116,126 @@ function wordPanel(q){
  ${q.words.map((w,i)=>wordRow(q,w,i)).join('')}
  <div class="row practiceRow">${btn('drill',ico('ear',18)+'Nghe và chọn nghĩa','soft','current')}</div></details>`
 }
+// A completed pair belongs to a single occurrence, like the typing activity.
+const isPaired=(q,i)=>db.matches[q.n+'-'+i]===q.words[i][1];
+const pairedCount=q=>q.words.filter((_,i)=>isPaired(q,i)).length;
+const pairedAll=q=>pairedCount(q)===q.words.length;
+const lessonReady=q=>typedAll(q)&&pairedAll(q);
+function readMatches(raw){
+ const valid={};
+ for(const {id,w} of words)if(raw?.[id]===w[1])valid[id]=w[1];
+ return valid
+}
+// Keep each layout stable on reload. Sattolo's shuffle avoids aligned answers.
+function meaningOrder(q){
+ const order=q.words.map((_,i)=>i);
+ let seed=activeTest*1009+q.n*7919;
+ for(let i=order.length-1;i>0;i--){
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  const j=Math.floor(seed/4294967296*i);
+  [order[i],order[j]]=[order[j],order[i]]
+ }
+ return order
+}
+let pairPick=null;
+function pairLines(q,order){
+ return q.words.map((_,i)=>{
+  if(!isPaired(q,i))return '';
+  const a=i*100+50,b=order.indexOf(i)*100+50;
+  const d=`M0 ${a} C 44 ${a} 56 ${b} 100 ${b}`;
+  return `<path d="${d}" stroke="white" stroke-width="5"/><path d="${d}" stroke="#32ac87" stroke-width="2"/>`
+ }).join('')
+}
+function pairMessage(q){
+ return pairedAll(q)?'Đã nối đúng tất cả các cặp!': 'Bấm từ tiếng Anh để nghe, rồi chọn nghĩa tiếng Việt.'
+}
+function matchPanel(q){
+ pairPick=null;
+ if(examReview)return '';
+ const total=q.words.length,done=pairedCount(q),order=meaningOrder(q);
+ const item=(side,i)=>{
+  const en=side==='en',ok=isPaired(q,i);
+  const icon=ok?i+1:en?ico('volume-2',16):'';
+  const text=esc(q.words[i][en?0:1]);
+  return btn(en?'pairEn':'pairVi','<span class="pairBadge">'+icon+'</span><span>'+text+'</span>',
+   'pairItem '+side+(ok?' paired':''),i,
+   'lang="'+side+'" '+(ok?'disabled aria-pressed="true"':'aria-pressed="false"'))
+ };
+ return `<details class="panel pairPanel" id="pairPanel" ${result||typedAll(q)||done?'open':''}>
+  <summary>${ico('route',21)}Nối từ với nghĩa <span class="tag" id="pairCount">${done}/${total}</span>${ico('chevron-down',19)}</summary>
+  <div class="pairStatus ${done===total?'good':''}" id="pairStatus" role="status" aria-live="polite">${pairMessage(q)}</div>
+  <div class="pairHead"><span>Tiếng Anh</span><span>Nghĩa tiếng Việt</span></div>
+  <div class="pairGrid">
+   ${order.map((right,left)=>item('en',left)+item('vi',right)).join('')}
+   <svg class="pairLines" viewBox="0 0 100 ${total*100}" preserveAspectRatio="none" aria-hidden="true">${pairLines(q,order)}</svg>
+  </div>
+ </details>`
+}
+function pairFeedback(message,kind=''){
+ const status=$('#pairStatus');
+ status.className='pairStatus '+kind;status.textContent=message
+}
+function pairClick(q,button,keyboard){
+ const i=Number(button.dataset.v),en=button.dataset.do==='pairEn';
+ if(page!=='learn'||examReview||!q.words[i]||isPaired(q,i))return;
+ const board=$('#pairPanel');
+ const target=(isEn,index)=>board.querySelector('[data-do="'+(isEn?'pairEn':'pairVi')+'"][data-v="'+index+'"]');
+ const firstOpen=isEn=>board.querySelector('.pairItem.'+(isEn?'en':'vi')+':not(:disabled)');
+ board.querySelectorAll('.hintPair').forEach(tile=>tile.querySelector('.pairBadge').innerHTML=tile.classList.contains('en')?ico('volume-2',16):'');
+ board.querySelectorAll('.mismatch,.hintPair').forEach(el=>el.classList.remove('mismatch','hintPair'));
+ if(!pairPick||pairPick.en===en){
+  if(pairPick)target(en,pairPick.i).setAttribute('aria-pressed','false');
+  pairPick={i,en,errors:0};
+  button.setAttribute('aria-pressed','true');
+  if(en)say(q.n+'-'+i,null);
+  pairFeedback((en?'Chọn nghĩa của “':'Chọn từ tiếng Anh có nghĩa là “')+q.words[i][en?0:1]+'”.');
+  if(keyboard)firstOpen(!en)?.focus();
+  return
+ }
+ const word=en?i:pairPick.i;
+ if(i!==pairPick.i){
+  button.classList.add('mismatch');
+  pairPick.errors++;
+  say(q.n+'-'+word,null,.72);
+  if(pairPick.errors>=2){
+   const hint=target(en,pairPick.i);hint.classList.add('hintPair');
+   hint.querySelector('.pairBadge').innerHTML=ico('lightbulb',17);
+   pairFeedback('Thử ô có bóng đèn nhé. Bấm vào ô đó để nối cặp.','retry')
+  }else pairFeedback('Chưa khớp. Giữ ô tím và thử ô khác ở cột bên kia nhé.','retry');
+  return
+ }
+ if(en)say(q.n+'-'+i,null);
+ db.matches[q.n+'-'+i]=q.words[i][1];
+ pairPick=null;
+ for(const side of [true,false]){
+  const tile=target(side,i);
+  tile.disabled=true;tile.classList.add('paired');tile.setAttribute('aria-pressed','true');
+  tile.querySelector('.pairBadge').textContent=i+1
+ }
+ board.querySelector('.pairLines').innerHTML=pairLines(q,meaningOrder(q));
+ $('#pairCount').textContent=pairedCount(q)+'/'+q.words.length;
+ const complete=pairedAll(q);
+ pairFeedback(complete?pairMessage(q):'Đúng rồi! “'+q.words[i][0]+'” nghĩa là “'+q.words[i][1]+'”.','good');
+ updateLessonGate(q);persist(true);
+ if(keyboard){
+  if(complete)goToTyping();
+  else firstOpen(true)?.focus()
+ }
+}
+function updateLessonGate(q){
+ const ready=lessonReady(q);
+ $('#typeGuide').innerHTML=typeGuide(q);
+ const reminder=$('#typingReminder');
+ if(reminder)reminder.innerHTML=typingReminder(q);
+ document.querySelectorAll('[data-type-gate]').forEach(b=>{
+  b.disabled=!ready;
+  if(b.dataset.do==='next')b.innerHTML=nextLabel(q,ready)
+ })
+}
 function typeGuide(q){
- return typedAll(q)?ico('circle-check',19)+(result?'Đã gõ đúng hết. Bạn có thể chuyển câu.':'Đã gõ đúng hết. Hãy chọn đáp án và bấm Kiểm tra.'):
- ico('pen-line',18)+'<span>Bấm loa, đọc theo rồi gõ lại từng từ hoặc cụm từ. Gõ đúng hết để chuyển câu.</span>'
+ if(!typedAll(q))return ico('pen-line',18)+'<span>Nghe và gõ lại từng từ, sau đó nối từ với nghĩa ở phần dưới.</span>';
+ if(!pairedAll(q))return ico('circle-check',19)+'Đã gõ đúng hết. Tiếp theo, nối từ với nghĩa ở phần dưới nhé.';
+ return ico('circle-check',19)+(result?'Đã gõ và nối đúng hết. Bạn có thể chuyển câu.':'Đã gõ và nối đúng hết. Hãy chọn đáp án và bấm Kiểm tra.')
 }
 function updateTyping(q,i,submitted=false){
  const input=$('[data-type="'+i+'"]'),box=input.closest('label');
@@ -130,13 +247,8 @@ function updateTyping(q,i,submitted=false){
  const label=count+'/'+q.words.length,tag=$('#typeCount');
  if(tag.textContent!==label){
   tag.textContent=label;
-  $('#typeGuide').innerHTML=typeGuide(q);
-  const reminder=$('#typingReminder');
-  if(reminder)reminder.innerHTML=typingReminder(q);
-  document.querySelectorAll('[data-type-gate]').forEach(b=>{
-   b.disabled=!done;
-   if(b.dataset.do==='next')b.innerHTML=nextLabel(q,done)
-  })
+  if(done)$('#pairPanel').open=true;
+  updateLessonGate(q)
  }
  return status
 }
@@ -152,12 +264,19 @@ function goToTyping(start=0){
    return
   }
  }
+ if(!pairedAll(q)){
+  $('#pairPanel').open=true;
+  const field=$('#pairPanel .en:not(:disabled)');
+  field?.focus({preventScroll:true});
+  $('#pairPanel').scrollIntoView({block:'nearest',behavior:'smooth'});
+  return
+ }
  const target=$(result?'[data-do=next]':'#check');
  target?.focus()
 }
 function requireTyping(){
  modal.close();goToTyping();
- toast('Gõ đúng hết từ vựng câu '+db.n+' để chuyển câu nhé.')
+ toast((typedAll(get(db.n))?'Nối đúng hết các cặp ở câu ':'Gõ đúng hết từ vựng câu ')+db.n+' để chuyển câu nhé.')
 }
 function showWordLine(id,b){
  const x=byId(id),[j,heard]=x.q.heard[x.i],line=track(x.q).lines[j],panel=$('#line-'+id);
@@ -179,14 +298,15 @@ function showWordLine(id,b){
 function typingReminder(q){
  const left=q.words.length-typedCount(q);
  return left?btn('typeMissing',ico('pen-line',16)+'Còn '+left+' ô cần gõ'+ico('chevron-right',15),'thin')
-  :ico('circle-check',18)+'Đã gõ đúng '+q.words.length+'/'+q.words.length+'. Hãy nghe lại một lần và nhắc theo.'
+  :!pairedAll(q)?btn('typeMissing',ico('route',16)+'Còn '+(q.words.length-pairedCount(q))+' cặp cần nối','thin')
+  :ico('circle-check',18)+'Đã gõ và nối đúng tất cả các từ.'
 }
 function nextLabel(q,ready){
  const last=queue?queue.at(-1)===q.n:q.n===100;
  return (ready?'':ico('lock',16))+(last?'Xem kết quả':'Câu tiếp theo')+(ready&&!last?ico('chevron-right',18):'')
 }
 function lessonActions(q){
- const ready=examReview||typedAll(q),first=queue?queue[0]===q.n:q.n===1;
+ const ready=examReview||lessonReady(q),first=queue?queue[0]===q.n:q.n===1;
  const gate=ready?'data-type-gate':'data-type-gate disabled';
  return `<div class="bottom row ${result&&!examReview?'afterTerms':''}">${btn('prev',ico('chevron-left',18)+'Câu trước','outline','',first?'disabled':gate)}${result?btn('next',nextLabel(q,ready),'primary','',gate):btn('check',ico('circle-check',19)+'Kiểm tra','primary','','id="check"')}</div>`
 }
@@ -229,12 +349,13 @@ function lesson(){
  ${result?answerBox(q):''}
  ${!result||examReview?lessonActions(q):''}</section>
  ${wordPanel(q)}
+ ${matchPanel(q)}
  ${result&&!examReview?`<div id="typingReminder" aria-live="polite">${typingReminder(q)}</div>`+lessonActions(q):''}
  <div class="source">ETS 2023 · ${testTitle} · ${countText} ${btn('about','Nguồn học liệu','thin')}</div>
  </article></div>`;
 }
 function go(k,show=false,fromExam=false,nextQueue=queue){
- if(!fromExam&&k!==db.n&&!typedAll(get(db.n)))return requireTyping();
+ if(!fromExam&&k!==db.n&&!lessonReady(get(db.n)))return requireTyping();
  queue=nextQueue;
  stopAudio();page='learn';db.lastMode='learn';n=k;expanded=part(n);result=show;examReview=fromExam;sel=show?(fromExam?db.exam.ans[k]:db.attempt[k]):null;mini=translated=false;repeat=false;
  if(!fromExam){
@@ -258,7 +379,7 @@ function graded(){
  $('#feedback').scrollIntoView({block:'nearest',behavior:'smooth'});
 }
 function move(d){
- if(!examReview&&!typedAll(get(n)))return requireTyping();
+ if(!examReview&&!lessonReady(get(n)))return requireTyping();
  let k=queue?queue[queue.indexOf(n)+d]:n+d;
  if(!k||k>100){if(queue){const e=examReview;queue=null;navigate(e?'exam':'review');toast('Đã ôn hết lượt này!')}else showProgress();return}
  go(k,examReview,examReview)
@@ -415,7 +536,7 @@ function scoreRows(answers){
  return parts.map((p,i)=>{const r=range(i),a=r.filter(x=>answers[x]===get(x).answer).length;return `<div class="meter"><div class="row"><strong>Part ${i+1} · ${p}</strong><span>${a}/${r.length} đúng</span></div>${bar(a/r.length*100)}</div>`}).join('')
 }
 function showProgress(){
- dialog('Tiến độ '+testTitle,`<div class="row progressLink"><b>Nghe điền từ · ${dictDone()}/100</b>${btn('dictProgress','Xem chi tiết','soft')}</div><p>Bạn đã học ${db.days.length} ngày, làm ${count()}/100 câu. Các thanh bên dưới tính số câu đúng ở lần học gần nhất, kể cả khi đã dùng gợi ý.</p>${scoreRows(db.attempt)}<p>Đã gõ đúng <strong>${lessons.reduce((sum,q)=>sum+typedCount(q),0)}/${words.length}</strong> lượt từ và cụm từ trong Luyện nghe. Tiến độ được lưu trên trình duyệt này. Kết quả thi thử được lưu riêng.</p><div class="actions">${btn('path','Lộ trình 400+','soft')}${btn('nav','Ôn tập','primary','review')}</div>${backupControls()}`)
+ dialog('Tiến độ '+testTitle,`<div class="row progressLink"><b>Nghe điền từ · ${dictDone()}/100</b>${btn('dictProgress','Xem chi tiết','soft')}</div><p>Bạn đã học ${db.days.length} ngày, làm ${count()}/100 câu. Các thanh bên dưới tính số câu đúng ở lần học gần nhất, kể cả khi đã dùng gợi ý.</p>${scoreRows(db.attempt)}<p>Đã gõ đúng <strong>${lessons.reduce((sum,q)=>sum+typedCount(q),0)}/${words.length}</strong> lượt từ và cụm từ trong Luyện nghe. Đã nối đúng <strong>${Object.keys(db.matches).length}/${words.length}</strong> cặp từ và nghĩa. Tiến độ được lưu trên trình duyệt này. Kết quả thi thử được lưu riêng.</p><div class="actions">${btn('path','Lộ trình 400+','soft')}${btn('nav','Ôn tập','primary','review')}</div>${backupControls()}`)
 }
 function reviewPage(){
  const items=review==='wrong'?db.incorrect:review==='saved'?db.saved:nums.filter(x=>db.attempt[x]!=null);
@@ -634,6 +755,7 @@ document.addEventListener('click',e=>{
  case 'reviewTab':review=v;render(false);break;
  case 'reviewNow':learnQueue(review==='wrong'?db.incorrect:review==='saved'?db.saved:nums.filter(k=>db.attempt[k]!=null));break;
  case 'wordsTab':viewWords=v;render(false);break;
+ case 'pairEn':case 'pairVi':pairClick(q,b,e.detail===0);break;
  case 'typeMissing':goToTyping();break;
  case 'wordSound':if(playing?.source===b)stopAudio();else say(v,b);break;
  case 'wordLine':case 'replayLine':showWordLine(v,b);break;
@@ -686,6 +808,7 @@ document.addEventListener('keydown',e=>{
  if(!result&&e.key.length===1&&L.includes(e.key.toUpperCase()))document.querySelectorAll('.choices button')[L.indexOf(e.key.toUpperCase())]?.click()
 });
 db.typed=readTyping(db.typed);
+db.matches=readMatches(db.matches);
 db.checked=Boolean(db.checked&&db.attempt[n]!=null);
 if(db.checked){result=true;sel=db.attempt[n]}
 else if(Number.isInteger(db.pendingChoice)&&get(n).en[db.pendingChoice])sel=db.pendingChoice;

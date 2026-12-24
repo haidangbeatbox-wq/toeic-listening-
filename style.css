@@ -397,3 +397,48 @@ dialog.collection{width:min(94%,672px);padding-bottom:18px}
 @media (max-width:540px){.libraryGrid{gap:8px}.examTile{padding:12px 10px}.examTile small{font-size:.78rem}.examTile b{font-size:.95rem}.examTile .activeLabel{font-size:.69rem}.examTile .marks{align-items:flex-start;flex-direction:column;gap:5px}.collection .libraryInfo{font-size:.84rem}.collection .modalHead h2{font-size:1.1rem}.libraryFoot{font-size:.78rem}.testSwitch{gap:4px}}
 @media (max-width:440px){.top .streak{display:none}.user{gap:9px}}
 @media (max-width:365px){.examTile .activeLabel{display:none}.top .brand img{margin-right:5px}.top .brand{font-size:1.12rem}}
+
+/* Match a spoken term to its Vietnamese meaning. */
+.pairPanel{margin-top:18px;padding:0 24px;border-radius:16px;scroll-margin-block:96px}
+.pairPanel[open]{padding-bottom:18px}
+.pairPanel:not(:has(.pairItem:not(.paired))) #pairCount{background:#e9f9f1;color:#0d7554}
+.pairStatus{background:#f6f3ff;color:#5940a6;border-radius:11px;padding:11px 14px;line-height:1.55;font-size:.91rem;overflow-wrap:anywhere}
+.pairStatus.good{background:#e9f9f1;color:#09674d}
+.pairStatus.retry{background:#fff4ea;color:#9b410e}
+.pairHead,.pairGrid{--bridge:clamp(54px,11%,96px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--bridge)}
+.pairHead{margin:16px 0 4px;font-size:.85rem;font-weight:600;color:#636980}
+.pairHead span:last-child{text-align:right}
+.pairGrid{position:relative;grid-auto-rows:1fr;isolation:isolate}
+.pairLines{position:absolute;top:0;left:50%;width:var(--bridge);height:100%;transform:translateX(-50%);pointer-events:none;fill:none;z-index:-1}
+.pairLines path{vector-effect:non-scaling-stroke}
+.pairItem{--dot:#c7c8e0;position:relative;justify-content:flex-start;text-align:left;min-width:0;min-height:50px;margin:5px 0;padding:11px 15px;border:1.5px solid #dedfec;border-radius:12px;line-height:1.4;font-size:.96rem;gap:11px;background:white;overflow-wrap:anywhere;touch-action:manipulation;scroll-margin-block:100px}
+.pairItem.en{font-weight:600}
+.pairItem.vi{flex-direction:row-reverse;justify-content:space-between;color:#454d68}
+.pairItem span:last-child{min-width:0}
+.pairBadge{display:inline-flex;align-items:center;justify-content:center;min-width:22px;min-height:22px;flex:none;color:var(--accent)}
+.pairItem.vi .pairBadge:empty{visibility:hidden}
+.pairItem::after{content:"";position:absolute;width:9px;height:9px;border-radius:50%;border:2px solid white;background:var(--dot);top:50%;transform:translateY(-50%)}
+.pairItem.en::after{right:-7px}.pairItem.vi::after{left:-7px}
+@media(hover:hover){.pairItem:enabled:not(.mismatch,.hintPair,[aria-pressed=true]):hover{border-color:#ab98f4;background:#fbfaff}}
+.pairItem[aria-pressed=true]{--dot:var(--accent);color:var(--strong);background:#f3efff;border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.pairItem.mismatch{--dot:#da6b42;color:#a34219;border-color:#ef956f;background:#fff5ef}
+.pairItem.hintPair{color:#8d450e;border-color:#f0ab4b;background:#fff9e6}
+.pairItem.hintPair .pairBadge{color:#a3580b}
+.pairItem.paired{--dot:#27a47d;box-shadow:none;background:#effbf5;color:#0b654b;border-color:#87d8b7;opacity:1}
+.pairItem.paired .pairBadge{width:22px;height:22px;background:#ccf3e1;color:#006748;border-radius:50%;font-size:.8rem;font-weight:700}
+@media(max-width:620px){
+ .pairPanel{margin-top:13px;padding-inline:16px}.pairPanel[open]{padding-bottom:12px}
+ .pairPanel summary{font-size:.94rem;gap:8px;min-height:57px}
+ .pairStatus{padding:10px 11px;font-size:.875rem;min-height:4.45em}
+ .pairHead,.pairGrid{--bridge:clamp(36px,10vw,52px)}.pairHead{font-size:.8rem;margin:12px 0 4px}
+ .pairItem{padding:9px 10px;font-size:.89rem;gap:6px;min-height:48px;margin:4px 0}
+ .pairBadge{min-width:18px;min-height:18px}.pairItem.paired .pairBadge{width:18px;height:18px;font-size:.74rem}.pairBadge svg{width:15px;height:15px}
+}
+@media(max-width:390px){
+ .pairPanel{padding-inline:12px}.pairPanel summary{font-size:.87rem;gap:7px}
+ .pairItem{font-size:.855rem;padding:8px;gap:5px}
+}
+@media(max-width:350px){
+ .pairHead,.pairGrid{--bridge:30px}
+ .pairItem{padding-inline:5px;gap:4px;font-size:.825rem}
+}

@@ -12,13 +12,13 @@ Nếu trình duyệt chặn tệp cục bộ, dùng GitHub Pages hoặc mở Ter
 
 1. Chọn đề trên thanh đầu trang. Đợi đề và âm thanh tải xong.
 2. Nghe ở 0.65x hoặc 0.8x, chọn đáp án và bấm **Kiểm tra**.
-3. Trong **Từ vựng cần nhớ**, bấm loa để nghe riêng từ hoặc cụm từ. Bấm **Nghe cả câu** để xem ngữ cảnh và nghe lại câu đó. Gõ đúng từng mục để sang câu tiếp theo.
+3. Trong **Từ vựng cần nhớ**, bấm loa để nghe riêng từ hoặc cụm từ. Bấm **Nghe cả câu** để xem ngữ cảnh và nghe lại câu đó. Gõ đúng từng mục. Trong **Nối từ với nghĩa**, chọn một từ tiếng Anh và chọn nghĩa tiếng Việt tương ứng. Cặp đúng chuyển xanh. Khi gõ và nối đúng hết bạn mới sang được câu tiếp theo.
 4. Trong **Nghe điền từ**, gõ lần lượt từng từ. Nếu sai, nghe lại chậm và dùng **Gợi ý**. Chỉ khi đúng cả câu mới mở được câu sau.
 5. Thử nghe lại ở 1x, ôn các câu sai và làm một bài thi thử chưa từng luyện.
 
 ## Lưu và chuyển tiến độ
 
-- Tiến độ được lưu riêng theo đề trong trình duyệt, gồm đáp án, câu đã lưu, các mục từ, chữ đang gõ, số lần sai, bài thi đang làm và kết quả đã nộp.
+- Tiến độ được lưu riêng theo đề trong trình duyệt, gồm đáp án, câu đã lưu, các mục từ, từng cặp đã nối đúng, chữ đang gõ, số lần sai, bài thi đang làm và kết quả đã nộp.
 - Khi thi thử, chọn **Nộp bài → Lưu và thoát** để dừng mà không chấm điểm. Vào **Thi thử → Nghe tiếp** để tiếp tục. Nếu đóng trang đột ngột, vị trí có thể lùi vài giây.
 - Để chuyển từ trang cũ, đổi máy hoặc đổi trình duyệt, chọn đúng Test, nhấn ảnh đại diện rồi **Tải bản sao**. Sang trang mới, mở cùng Test và chọn **Khôi phục**. Mỗi tệp JSON chứa tiến độ của một đề. Khôi phục thay thế dữ liệu của đề đó.
 - Tiến độ không tự đồng bộ giữa GitHub Pages, bản ngoại tuyến và các tên miền khác. Xóa dữ liệu trình duyệt hoặc đóng cửa sổ riêng tư có thể làm mất tiến độ. Không đưa tệp sao lưu cá nhân lên kho mã.
