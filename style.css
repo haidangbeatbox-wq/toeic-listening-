@@ -210,7 +210,22 @@ dialog{padding:17px}.feedback,.clips,.script{padding:14px}.actions{gap:8px}.acti
 }
 @media (max-width:365px){.assist .thin{font-size:.76rem}.assist .thin svg{display:none}.lesson{padding-inline:13px}.tabs button{padding:6px}.headActions{gap:4px}.title h1{font-size:1.05rem}.choices{gap:6px}.wordRow{flex-wrap:wrap}.primary,.outline{padding:0 10px}.actions .soft{padding-inline:10px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
-.practiceRow{margin-bottom:16px}
+.listeningPractice{display:flex;width:100%;margin-top:18px;min-height:68px;padding:10px 24px;gap:11px;border-radius:16px;justify-content:flex-start;text-align:left;font-weight:600}
+.listeningPractice>svg{color:var(--accent)}
+.practiceStart{display:inline-flex;align-items:center;justify-content:center;margin-left:auto}
+.listeningPractice:hover{border-color:#cbbefa}
+.listeningPractice:hover .practiceStart{background:#e8e2ff}
+@media(max-width:620px){
+ .listeningPractice{margin-top:13px;min-height:59px;padding:10px 16px;gap:8px;font-size:.94rem}
+}
+@media(max-width:480px){
+ .practiceStart{width:38px;flex:none;padding:0;border-radius:50%}
+ .practiceStart span{display:none}
+}
+@media(max-width:390px){
+ .listeningPractice{padding-inline:12px;gap:7px;font-size:.875rem}
+ .listeningPractice .tag{padding-inline:7px}
+}
 .earIntro{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:16px 20px;background:white;border:1px solid var(--line);border-radius:16px}
 .earBox{text-align:center}.earBox>.soft{margin:18px auto 25px}.earBox .choices{margin-bottom:16px}#meaning p{margin-bottom:16px}
 @media(max-width:620px){.mode:before{content:'Từng bước';font-size:.8rem;margin-right:6px}.earIntro{padding:14px}.modeText{display:none}}

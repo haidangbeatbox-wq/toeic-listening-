@@ -13,6 +13,7 @@ Nếu trình duyệt chặn tệp cục bộ, dùng GitHub Pages hoặc mở Ter
 1. Chọn đề trên thanh đầu trang. Đợi đề và âm thanh tải xong.
 2. Nghe ở 0.65x hoặc 0.8x, chọn đáp án và bấm **Kiểm tra**.
 3. Trong **Từ vựng cần nhớ**, bấm loa để nghe riêng từ hoặc cụm từ. Bấm **Nghe cả câu** để xem ngữ cảnh và nghe lại câu đó. Gõ đúng từng mục. Trong **Nối từ với nghĩa**, chọn một từ tiếng Anh và chọn nghĩa tiếng Việt tương ứng. Cặp đúng chuyển xanh. Khi gõ và nối đúng hết bạn mới sang được câu tiếp theo.
+   - Để luyện thêm, bấm **Nghe và chọn nghĩa** ngay dưới mục **Nối từ với nghĩa**. Bạn có thể bắt đầu ngay cả khi hai mục trên đang thu gọn.
 4. Trong **Nghe điền từ**, gõ lần lượt từng từ. Nếu sai, nghe lại chậm và dùng **Gợi ý**. Chỉ khi đúng cả câu mới mở được câu sau.
 5. Thử nghe lại ở 1x, ôn các câu sai và làm một bài thi thử chưa từng luyện.
 

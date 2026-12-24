@@ -114,7 +114,13 @@ function wordPanel(q){
  return `<details class="panel basics" ${open?'open':''}><summary>${ico('book-open',21)}Từ vựng cần nhớ <span class="tag" id="typeCount" aria-live="polite">${reviewOnly?q.words.length+' từ':typedCount(q)+'/'+q.words.length}</span>${ico('chevron-down',19)}</summary>
  ${reviewOnly?'':`<div id="typeGuide" class="typeGuide">${typeGuide(q)}</div>`}
  ${q.words.map((w,i)=>wordRow(q,w,i)).join('')}
- <div class="row practiceRow">${btn('drill',ico('ear',18)+'Nghe và chọn nghĩa','soft','current')}</div></details>`
+ </details>`
+}
+function listeningPractice(q){
+ return btn('drill',`${ico('ear',21)}<span>Nghe và chọn nghĩa</span>
+ <span class="tag">${q.words.length} từ</span>
+ <span class="soft practiceStart">${ico('play',16)}<span>Bắt đầu</span></span>`,
+ 'panel listeningPractice','current','aria-haspopup="dialog"')
 }
 // A completed pair belongs to a single occurrence, like the typing activity.
 const isPaired=(q,i)=>db.matches[q.n+'-'+i]===q.words[i][1];
@@ -350,6 +356,7 @@ function lesson(){
  ${!result||examReview?lessonActions(q):''}</section>
  ${wordPanel(q)}
  ${matchPanel(q)}
+ ${listeningPractice(q)}
  ${result&&!examReview?`<div id="typingReminder" aria-live="polite">${typingReminder(q)}</div>`+lessonActions(q):''}
  <div class="source">ETS 2023 · ${testTitle} · ${countText} ${btn('about','Nguồn học liệu','thin')}</div>
  </article></div>`;
