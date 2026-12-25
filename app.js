@@ -823,3 +823,4 @@ db.inProgress=validateSession(db.inProgress);
 if(db.inProgress&&db.lastMode==='exam')page='exam';
 initDict();
 render();
+handleProgressLink();

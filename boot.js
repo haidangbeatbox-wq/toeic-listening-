@@ -28,7 +28,7 @@ function loadExam(){
    if(typeof lessons==='undefined'||lessons.length!==100||typeof phrases==='undefined'||phrases.length!==100||
        (activeTest>1&&typeof recordings==='undefined'))throw Error('incomplete');
    const main=document.createElement('script');
-   main.src='app.js';main.onerror=loadError;
+   main.src='app.js?v=8';main.onerror=loadError;
    document.body.append(main)
  }).catch(loadError);
 }

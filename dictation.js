@@ -23,6 +23,7 @@ function validateDict(d){
   let max=phrases[i].sounds.length;
   if(!Number.isInteger(r.correct)||r.correct<0||r.correct>max||(i<d.rows.length-1&&r.correct!==max))throw Error('progress');
   const out=newRow();out.correct=r.correct;
+  if(r.partial===true&&out.correct===max)out.partial=true;
   if(typeof r.draft==='string'&&out.correct<max)out.draft=r.draft.slice(0,60);
   out.failed=Boolean(r.failed&&out.draft);
   for(const field of ['help','miss']){
@@ -187,7 +188,7 @@ function showDictGuide(){
  <b>4. Nghe lại cả câu và đọc theo</b><p>Điền đúng tất cả các từ sẽ mở khóa câu sau. Tiến độ phần này tách riêng với trắc nghiệm. Bạn có thể dừng ở bất kỳ từ nào.</p>${btn('close','Đã hiểu','primary')}</div>`)
 }
 function backupControls(){
- return `<div class="backupArea"><h3>Lưu quá trình học · ${testTitle}</h3><p>${saveAvailable?'Tự lưu trên trình duyệt này, kể cả từ đang gõ.':'Trình duyệt chặn tự lưu. Hãy tải bản sao trước khi đóng trang.'} Bản sao chỉ gồm ${testTitle}. Muốn đổi máy, chọn đúng đề rồi bấm Khôi phục trên máy mới.</p><div class="actions">${btn('dictExport',ico('download',17)+'Tải bản sao','soft')}${btn('dictImport',ico('upload',17)+'Khôi phục','outline')}<input type="file" accept=".json,application/json" id="progressFile" hidden></div><small id="restoreError" role="alert"></small></div>`
+ return `<div class="backupArea"><h3>Lưu quá trình học · ${testTitle}</h3><p>${saveAvailable?'Tự lưu trên trình duyệt này, kể cả từ đang gõ.':'Trình duyệt chặn tự lưu. Hãy tải bản sao trước khi đóng trang.'} Bản sao chỉ gồm ${testTitle}. Muốn đổi máy, chọn đúng đề rồi bấm Khôi phục trên máy mới.</p><div class="actions">${btn('dictExport',ico('download',17)+'Tải bản sao','soft')}${btn('dictImport',ico('upload',17)+'Khôi phục','outline')}<input type="file" accept=".json,application/json" id="progressFile" hidden></div>${canSendProgress()?'<p>Bạn có thể chuyển bản sao riêng của đề này sang trình duyệt ở trang mới. Dữ liệu học không được đăng lên kho mã.</p>'+btn('transfer',ico('upload',17)+'Chuyển sang GitHub Pages','soft')+'<small id="transferNote" role="status"></small>':''}<small id="restoreError" role="alert"></small></div>`
 }
 function showDictProgress(){
  if(page==='dict')stopAudio();
@@ -198,17 +199,17 @@ function showDictProgress(){
   const missed=Object.keys(item.miss).filter(j=>+j<item.correct).map(j=>typedsafe(tokens(p)[j]));
   errors+=sumErrors(item);help+=Object.keys(item.help).length;
   return `<div class="logRow"><div class="row"><b>Câu ${num} · ${item.correct}/${p.sounds.length} từ</b><span>${finished(item,p)?'Đã xong':'Đang học'}</span></div>
-  <small>${item.updated?stamp(item.updated)+' · ':''}${sumErrors(item)} lần sai · ${Object.keys(item.help).length} từ có gợi ý</small>
+  <small>${item.partial?'Đã chuyển mốc học, không có đủ lịch sử từng lần thử.':`${item.updated?stamp(item.updated)+' · ':''}${sumErrors(item)} lần sai · ${Object.keys(item.help).length} từ có gợi ý`}</small>
   ${missed.length?'<small>Từ đã sửa đúng · '+esc(missed.join(', '))+'</small>':''}
   ${finished(item,p)?btn('dictHistorySound',ico('volume-2',16)+esc(p.text),'thin',num):''}</div>`
  }).reverse().join('');
  dialog('Quá trình nghe điền từ',`<div class="dictStats"><strong>${done}/100 câu hoàn thành</strong>${bar(done)}
- <p>${total} từ đã điền đúng · ${errors} lần sai · ${help} từ có gợi ý</p></div>
+ <p>${total} từ đã điền đúng · ${rows.some(i=>i.partial)?'Đã ghi nhận ':''}${errors} lần sai · ${help} từ có gợi ý</p></div>
  ${done===100?'<p>Bạn đã điền đúng tất cả các từ. Hãy nghe lại những câu có lỗi bên dưới, sau đó thử phần Thi thử.</p>':`<p>${finished(r,phrase())?'Đã hoàn thành câu '+rows.length+'.':'Đang học câu '+rows.length+', từ thứ '+(r.correct+1)+'.'}</p>${btn('resumeDict','Tiếp tục học','primary')}`}
  ${backupControls()}<h3>Lịch sử từng câu</h3>${history}`)
 }
 function exportProgress(){
- const payload={app:fileLabel,version:2,time:new Date().toISOString(),progress:db};
+ const payload=backupPayload();
  const file=new Blob([JSON.stringify(payload)],{type:'application/json'});
  const link=document.createElement('a');
  link.download=fileLabel+'-tien-do-'+new Date().toISOString().slice(0,10)+'.json';link.href=URL.createObjectURL(file);
@@ -243,9 +244,7 @@ async function selectBackup(file){
   if(file.size>1024*1024)throw Error('size');
   const copy=readBackup(JSON.parse(await file.text()));
   if(!modal.open||!$('#progressFile'))return;
-  pendingRestore=copy;
-  const sum=copy.dict.rows.reduce((v,r)=>v+r.correct,0);
-  dialog('Khôi phục quá trình học?',`<p>Máy này có ${totalDictWords()} từ điền đúng và ${count()} câu trắc nghiệm đã làm.</p><p>Bản sao có ${sum} từ điền đúng và ${Object.keys(copy.attempt).length} câu trắc nghiệm đã làm.</p><p><strong>Khôi phục sẽ thay thế toàn bộ tiến độ ${testTitle} trên trình duyệt này.</strong> Bạn có thể tải bản hiện tại trước khi tiếp tục.</p><div class="actions">${btn('dictExport','Tải bản hiện tại','soft')}${btn('close','Hủy','outline')}${btn('confirmRestore','Khôi phục','primary')}</div>`)
+  reviewBackup(copy);
  }catch{if($('#restoreError'))$('#restoreError').textContent='Chưa đọc được bản sao. Hãy chọn đúng tệp JSON được tải từ NgheNè '+testTitle+'.'}
 }
 function dictEvent(a,b,k){
@@ -265,6 +264,7 @@ function dictEvent(a,b,k){
   }
   break;
  case 'dictExport':exportProgress();break;
+ case 'transfer':sendProgress();break;
  case 'dictImport':$('#progressFile').click();break;
  case 'confirmRestore':
   if(pendingRestore&&!exam){

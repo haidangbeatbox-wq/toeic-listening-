@@ -22,6 +22,8 @@ Nếu trình duyệt chặn tệp cục bộ, dùng GitHub Pages hoặc mở Ter
 - Tiến độ được lưu riêng theo đề trong trình duyệt, gồm đáp án, câu đã lưu, các mục từ, từng cặp đã nối đúng, chữ đang gõ, số lần sai, bài thi đang làm và kết quả đã nộp.
 - Khi thi thử, chọn **Nộp bài → Lưu và thoát** để dừng mà không chấm điểm. Vào **Thi thử → Nghe tiếp** để tiếp tục. Nếu đóng trang đột ngột, vị trí có thể lùi vài giây.
 - Để chuyển từ trang cũ, đổi máy hoặc đổi trình duyệt, chọn đúng Test, nhấn ảnh đại diện rồi **Tải bản sao**. Sang trang mới, mở cùng Test và chọn **Khôi phục**. Mỗi tệp JSON chứa tiến độ của một đề. Khôi phục thay thế dữ liệu của đề đó.
+- Nếu đang học trên trang NgheNè tại ChatGPT, mở ảnh đại diện trên trang cũ, chọn **Chuyển sang GitHub Pages**, kiểm tra số câu và ngày học rồi nhấn **Khôi phục** ở trang mới. Nếu trình duyệt chặn cửa sổ mới, dùng tệp sao lưu như trên.
+- Liên kết tiếp tục học sẽ giữ lại câu điền từ đã làm xa hơn, các đáp án và từ đã học. Mốc học chuyển từ ảnh chỉ có số câu, số từ đúng và ngày học. Muốn chuyển cả lịch sử chi tiết, dùng bản sao trên trang cũ.
 - Tiến độ không tự đồng bộ giữa GitHub Pages, bản ngoại tuyến và các tên miền khác. Xóa dữ liệu trình duyệt hoặc đóng cửa sổ riêng tư có thể làm mất tiến độ. Không đưa tệp sao lưu cá nhân lên kho mã.
 
 ## GitHub Pages
