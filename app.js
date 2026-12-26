@@ -96,7 +96,7 @@ function typeState(q,i,submitted=false){
 }
 function typingField(q,i){
  const [status,msg]=typeState(q,i);
- return `<label class="copyTerm ${status}"><input type="text" data-type="${i}" lang="en" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="96" enterkeyhint="${i===q.words.length-1?'done':'next'}" aria-label="Gõ lại ${esc(q.words[i][0])}" aria-invalid="${status==='error'}" aria-describedby="typeNote${i}" placeholder="Gõ lại" value="${esc(draft(q,i))}"><span class="typeMark">${ico('check',18)}</span><small role="status" id="typeNote${i}">${msg}</small></label>`
+ return `<label class="copyTerm ${status}"><input type="text" data-type="${i}" lang="en" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="96" enterkeyhint="${i===q.words.length-1?'done':'next'}" aria-label="Gõ lại ${esc(q.words[i][0])}" aria-invalid="${status==='error'}" aria-keyshortcuts="1 2" aria-describedby="typeNote${i} keys${i}" placeholder="Gõ lại" value="${esc(draft(q,i))}"><span class="typeMark">${ico('check',18)}</span><small role="status" id="typeNote${i}">${msg}</small><span class="wordKeys" id="keys${i}"><kbd>1</kbd> Cả câu <kbd>2</kbd> Từ / cụm từ</span></label>`
 }
 function wordRow(q,w,i,sheet=q,idx=i){
  const id=q.n+'-'+i,marked=db.words.includes(id),canType=page==='learn'&&!examReview;
@@ -300,22 +300,33 @@ function requireTyping(){
 function showWordLine(id,b){
  const x=byId(id),info=x.q.extra?.[x.i],printed=info?.kind;
  const [j,heard]=printed?[info.index,info.text]:x.q.heard[x.i];
- const line=printed?(printed===1?[x.q.question,x.q.viet]:[x.q.en[j],x.q.vi[j]]):track(x.q).lines[j];
  const panel=$('#line-'+id);
- if(!panel.hidden&&b.dataset.do==='wordLine'){
+ // Only the explicit show/hide control toggles. Replays keep the field focused.
+ if(!panel.hidden&&b?.dataset.do==='wordLine'){
   if(panel.contains(playing?.source))stopAudio();
   panel.hidden=true;b.setAttribute('aria-expanded','false');b.innerHTML=wordLink(x.q,x.i);return
  }
- document.querySelectorAll('.inContext:not([hidden])').forEach(el=>{
-  el.hidden=true;const opener=el.parentElement.querySelector('.listenLine');
-  opener.setAttribute('aria-expanded','false');const last=byId(opener.dataset.v);opener.innerHTML=wordLink(last.q,last.i)
- });
- const pos=line[0].indexOf(heard),after=pos+heard.length;
- panel.innerHTML=`<p lang="en">${esc(line[0].slice(0,pos))}<mark>${esc(heard)}</mark>${esc(line[0].slice(after))}</p><p>${esc(line[1])}</p>${printed?'<small>'+(printed===1?'Câu hỏi '+x.q.n:'Phương án '+x.q.n+L[j]+' · '+(j===x.q.answer?'Đáp án đúng':'Phương án nhiễu'))+'</small>':btn('replayLine',ico('rotate-ccw',15)+'Nghe lại cả câu','soft',id)}`;
- panel.hidden=false;
- const opener=panel.parentElement.querySelector('.listenLine');
- opener.setAttribute('aria-expanded','true');opener.innerHTML=ico('chevron-down',14)+'Ẩn câu';
- if(!printed)playLine(x.q,j,panel.querySelector('button'),Math.min(db.speed,1))
+ if(panel.hidden){
+  document.querySelectorAll('.inContext:not([hidden])').forEach(el=>{
+   if(el.contains(playing?.source))stopAudio();
+   el.hidden=true;const opener=el.parentElement.querySelector('.listenLine');
+   opener.setAttribute('aria-expanded','false');const last=byId(opener.dataset.v);opener.innerHTML=wordLink(last.q,last.i)
+  });
+  const line=printed?(printed===1?[x.q.question,x.q.viet]:[x.q.en[j],x.q.vi[j]]):track(x.q).lines[j];
+  const pos=line[0].indexOf(heard),after=pos+heard.length;
+  const label=printed===1?'Câu hỏi '+x.q.n:'Phương án '+x.q.n+L[j]+' · '+(j===x.q.answer?'Đáp án đúng':'Phương án nhiễu');
+  const replay=btn('replayLine',ico(printed?'volume-2':'rotate-ccw',15)+(printed?'Nghe giọng đọc mẫu':'Nghe lại cả câu'),'soft',id);
+  panel.innerHTML=`<p lang="en">${esc(line[0].slice(0,pos))}<mark>${esc(heard)}</mark>${esc(line[0].slice(after))}</p><p>${esc(line[1])}</p>${printed?'<small>'+label+'</small>':''}${replay}`;
+  panel.hidden=false;
+  const opener=panel.parentElement.querySelector('.listenLine');
+  opener.setAttribute('aria-expanded','true');opener.innerHTML=ico('chevron-down',14)+'Ẩn câu';
+ }
+ const source=panel.querySelector('button'),rate=Math.min(db.speed,1);
+ if(!printed)playLine(x.q,j,source,rate);
+ else if(b?.dataset.do!=='wordLine'){
+  const part=printed===1?'q':L[j];
+  playShort('reading/'+activeTest+'/'+x.q.n+'-'+part+'.mp3',source,rate)
+ }
 }
 function typingReminder(q){
  const left=q.words.length-typedCount(q);
@@ -338,6 +349,23 @@ document.addEventListener('input',e=>{
  const i=+field.dataset.type,q=wordExercise();
  db.typed[wordKey(q,i)]=field.value.slice(0,96);
  updateTyping(q,i);persist();
+});
+// Follow the focused vocabulary row, including the separate workbook order in Parts 3–4.
+document.addEventListener('keydown',e=>{
+ if((e.key!=='1'&&e.key!=='2')||e.defaultPrevented||e.isComposing||e.keyCode===229||
+    e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||modal.open||!['learn','vocab'].includes(page))return;
+ const row=e.target.closest('.wordRow[data-term]');
+ if(!row||!e.target.matches('input[data-type],button'))return;
+ const id=row.dataset.term;
+ // Allow the literal digit where it belongs, e.g. “starts in 15 minutes”.
+ if(e.target.matches('input')){
+  const prefix=e.target.value.slice(0,e.target.selectionStart)+e.key;
+  if(typedForm(byId(id).w[0]).startsWith(typedForm(prefix)))return
+ }
+ e.preventDefault();
+ if(e.repeat)return;
+ if(e.key==='2')say(id,row.querySelector('.audioWord'));
+ else showWordLine(id)
 });
 document.addEventListener('keydown',e=>{
  if(e.key!=='Enter'||e.isComposing||!e.target.matches('[data-type]')||page!=='learn'||examReview||modal.open)return;
@@ -488,6 +516,7 @@ function testCollection(){
  }));
 }
 function mediaUrl(path){
+ if(path.startsWith('reading/'))return path;
  if(path.startsWith('vocab/')){
   const x=byId(path.slice(6,-4));
   if(x?.q.extra?.[x.i])return 'data:audio/mpeg;base64,'+wordAudio[x.w[0]]
@@ -808,9 +837,9 @@ document.addEventListener('click',e=>{
  case 'about':
  if(activeTest>1){
   dialog('Học liệu '+testTitle,`<p>Đề, lời thoại và đáp án từ bộ ETS TOEIC Regular Test Practice 1000 Vol. 1 LC (YBM, 2023) trong thư mục học liệu bạn cung cấp.</p>
-  <p>Âm thanh từ <a href="https://huggingface.co/datasets/mhoang0000/toeic900-assets/tree/main/exam/2023-test-${activeTest}/audio" target="_blank" rel="noopener">bộ đoạn nghe TOEIC 900</a>. ${activeTest===9?'Bốn ảnh câu 3–6 được bổ sung từ cùng bộ học liệu. ':''}Nút “Nghe cả câu” phát đoạn gốc. Phần đọc riêng các từ bổ sung ở Part 3 và 4 dùng giọng Piper tiếng Anh Mỹ từ LibriTTS-R (<a href="https://www.openslr.org/141/" target="_blank" rel="noopener">OpenSLR 141</a>, CC BY 4.0). Khi nhiều từ được nói liền nhau, bạn có thể nghe một phần âm lân cận.</p><p>Chữ được nhận dạng từ bản quét. Bản dịch tiếng Việt có hỗ trợ của VinAI và đoạn gợi ý được chọn tự động. Có thể còn lỗi ở tên riêng, nghĩa theo ngữ cảnh hoặc mốc cắt. Hãy đối chiếu lời thoại và bản ghi khi cần.</p><p>Điểm thi thử là số câu đúng để tự học. Mốc 400+ là mục tiêu luyện tập.</p>`);break
+  <p>Âm thanh từ <a href="https://huggingface.co/datasets/mhoang0000/toeic900-assets/tree/main/exam/2023-test-${activeTest}/audio" target="_blank" rel="noopener">bộ đoạn nghe TOEIC 900</a>. ${activeTest===9?'Bốn ảnh câu 3–6 được bổ sung từ cùng bộ học liệu. ':''}Nút “Nghe cả câu” phát đoạn gốc. Các từ bổ sung và câu đọc mẫu từ phần chữ của đề ở Part 3 và 4 dùng giọng Piper tiếng Anh Mỹ từ LibriTTS-R (<a href="https://www.openslr.org/141/" target="_blank" rel="noopener">OpenSLR 141</a>, CC BY 4.0). Khi nhiều từ được nói liền nhau, bạn có thể nghe một phần âm lân cận.</p><p>Chữ được nhận dạng từ bản quét. Bản dịch tiếng Việt có hỗ trợ của VinAI và đoạn gợi ý được chọn tự động. Có thể còn lỗi ở tên riêng, nghĩa theo ngữ cảnh hoặc mốc cắt. Hãy đối chiếu lời thoại và bản ghi khi cần.</p><p>Điểm thi thử là số câu đúng để tự học. Mốc 400+ là mục tiêu luyện tập.</p>`);break
  }
- dialog('Học liệu '+testTitle,`<p>Đề ETS TOEIC Regular Test Practice 1000 Vol. 1 LC (YBM, 2023). Tranh, bảng và câu hỏi lấy từ trang 20–31 của bản ILEC English.</p><p>Âm thanh ${testTitle} được đối chiếu theo từng câu và lấy từ <a href="https://huggingface.co/datasets/mhoang0000/toeic900-assets/tree/main/exam/2023-test-1/audio" target="_blank" rel="noopener">bộ đoạn nghe TOEIC 900</a>. Phần học cắt bớt lời dẫn và khoảng lặng. Các đoạn nghe điền từ trích từ bản ghi ${testTitle}. Nút “Nghe cả câu” phát đoạn gốc, thời điểm cắt có thể chênh nhẹ. Mẫu đọc trong phần điền từ, 131 mục từ ban đầu và các từ mới bổ sung ở Part 3 và 4 do Piper tổng hợp bằng giọng tiếng Anh Mỹ từ LibriTTS-R (<a href="https://www.openslr.org/141/" target="_blank" rel="noopener">OpenSLR 141</a>, CC BY 4.0).</p><p>Lời chép, bản dịch và đáp án được biên soạn để tự học. Đây là công cụ học độc lập, không phải bảng điểm chính thức của ETS.</p>`);break
+ dialog('Học liệu '+testTitle,`<p>Đề ETS TOEIC Regular Test Practice 1000 Vol. 1 LC (YBM, 2023). Tranh, bảng và câu hỏi lấy từ trang 20–31 của bản ILEC English.</p><p>Âm thanh ${testTitle} được đối chiếu theo từng câu và lấy từ <a href="https://huggingface.co/datasets/mhoang0000/toeic900-assets/tree/main/exam/2023-test-1/audio" target="_blank" rel="noopener">bộ đoạn nghe TOEIC 900</a>. Phần học cắt bớt lời dẫn và khoảng lặng. Các đoạn nghe điền từ trích từ bản ghi ${testTitle}. Nút “Nghe cả câu” phát đoạn gốc, thời điểm cắt có thể chênh nhẹ. Mẫu đọc trong phần điền từ, 131 mục từ ban đầu, các từ mới bổ sung và các câu đọc mẫu từ phần chữ của đề ở Part 3 và 4 do Piper tổng hợp bằng giọng tiếng Anh Mỹ từ LibriTTS-R (<a href="https://www.openslr.org/141/" target="_blank" rel="noopener">OpenSLR 141</a>, CC BY 4.0).</p><p>Lời chép, bản dịch và đáp án được biên soạn để tự học. Đây là công cụ học độc lập, không phải bảng điểm chính thức của ETS.</p>`);break
  }
 });
 modal.addEventListener('close',()=>{if(!modal.open)drill=null;if(quiz&&page==='vocab'){quiz=null;render(false)}});

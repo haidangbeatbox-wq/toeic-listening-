@@ -669,3 +669,19 @@ dialog.collection{width:min(94%,672px);padding-bottom:18px}
  #drillSave{font-size:.75rem}
  .drillCounts span{font-size:.71rem}
 }
+
+/* Show the two shortcuts only while a vocabulary input is focused. */
+.wordKeys{display:none;color:#626983;font-size:.77rem;line-height:1.4;gap:5px;align-items:center;margin-top:6px;font-weight:500}
+.copyTerm:focus-within .wordKeys{display:flex}
+.wordKeys kbd{display:inline-flex;justify-content:center;align-items:center;min-width:20px;height:20px;border:1px solid #dcd7f8;border-bottom-width:2px;border-radius:5px;background:#f7f5ff;font:600 .75rem Be,Arial,sans-serif;color:var(--strong)}
+.wordKeys kbd+kbd{margin-left:7px}
+.inContext small+.soft{display:flex}
+@media (max-width:620px){
+ .wordKeys{font-size:.72rem;gap:3px}
+ .wordKeys kbd+kbd{margin-left:3px}
+ .wordRow:not(.fullBook .wordRow) .wordKeys{flex-wrap:wrap}
+}
+@media (max-width:480px){
+ .wordRow.toCopy:not(.fullBook .wordRow){grid-template-columns:32px minmax(0,1fr) 26px}
+ .wordRow.toCopy:not(.fullBook .wordRow) .copyTerm{grid-column:2/4;grid-row:2}
+}
