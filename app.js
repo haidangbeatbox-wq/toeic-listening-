@@ -14,7 +14,7 @@ const key=examStore(activeTest);
 try{localStorage.setItem('nghene.lastTest',String(activeTest))}catch{}
 let db={n:1,attempt:{},incorrect:[],saved:[],known:[],words:[],days:[],guide:true,speed:.8,exam:null};
 try{Object.assign(db,JSON.parse(localStorage.getItem(key))||{})}catch{}
-let page='learn',n=db.n,expanded=part(n),sel=null,result=false,review='wrong',quiz=null,exam=null,examReview=false,queue=null,repeat=false,viewWords='all',filterP=-1,translated=false,mini=false;
+let page='learn',n=db.n,expanded=part(n),sel=null,result=false,review='wrong',quiz=null,exam=null,examReview=false,queue=null,repeat=false,viewWords='all',filterP=-1,mini=false;
 let drill=null;
 let timer,playing=null,frame,gen=0,lastClip=null;
 const day=offset=>{let d=new Date();d.setDate(d.getDate()-offset);return [d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')};
@@ -36,11 +36,11 @@ function sidebar(){
  const done=count();
  return `<div class="course panel"><div class="courseHead"><div class="row"><h2>${testTitle}</h2><span class="tag">ETS 2023</span></div><div class="row prog"><span>${done}/100 câu</span><b>${done}%</b></div>${bar(done)}</div>
  <div class="parts">${parts.map((p,i)=>`<section class="part p${i} ${part(n)===i?'current':''}"><button class="partName" data-do="expand" data-v="${i}" aria-expanded="${expanded===i}"><span class="badge">${ico(symbols[i],21)}</span><span><b>Part ${i+1}</b><small>${p}</small></span>${ico(expanded===i?'chevron-down':'chevron-right',18)}</button>
- ${expanded===i?`<div class="numbers">${range(i).map(k=>btn('jump',k,k===n?'here':db.incorrect.includes(k)?'miss':db.attempt[k]!=null?'done':'',k,'aria-label="Câu '+k+'"')).join('')}</div>`:''}</section>`).join('')}</div></div>
+ ${expanded===i?i>=2?groupNavigation(i):`<div class="numbers">${range(i).map(k=>btn('jump',k,k===n?'here':db.incorrect.includes(k)?'miss':db.attempt[k]!=null?'done':'',k,'aria-label="Câu '+k+'"')).join('')}</div>`:''}</section>`).join('')}</div></div>
  <section class="goal"><div><b>${ico('target',19)} Mục tiêu</b><h2>400<span>+</span></h2><p>TOEIC Listening</p>${btn('path','Xem lộ trình','soft')}</div><img src="media/milo.svg" alt=""></section>`;
 }
 function player(q){
- const t=track(q), dur=t.span[1]-t.span[0],a=t.wave;
+ const t=track(q),span=lessonSpan(q),dur=span[1]-span[0],a=t.wave;
  let h=Array.from({length:56},(_,i)=>{let window=a.slice(Math.floor(i*a.length/56),Math.ceil((i+1)*a.length/56));return Math.max(9,Math.round(93*Math.pow(Math.max(...window)/Math.max(...a),1.5)))});
  return `<div class="player"><div class="playline">${ib('play','play','Phát bài nghe','','play')}<div class="wave"><div id="bars">${h.map(x=>`<i style="height:${x}%"></i>`).join('')}</div><input aria-label="Tua bài nghe" type="range" id="seek" min="0" max="${dur}" value="0" step=".01"></div></div>
  <div class="playtools"><span class="time"><span id="elapsed">0:00</span> / ${time(dur)}</span><span class="speed"><span id="rate">${db.speed}x</span>${ico('chevron-down',14)}<select aria-label="Tốc độ nghe" id="speed">${[.5,.65,.75,.8,.9,1,1.25].map(x=>`<option ${db.speed===x?'selected':''} value="${x}">${x}x</option>`).join('')}</select></span>${ib('restart','rotate-ccw','Nghe lại từ đầu')}${ib('loop','repeat','Lặp lại đoạn nghe','',repeat?'icon on':'icon')}</div></div>`;
@@ -49,7 +49,7 @@ const time=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 const step=(a,label)=>`<h3 class="step">${db.guide?`<span>${a}</span>`:''}${label}</h3>`;
 function options(q,chosen,done=false,isExam=false){
  const long=q.n>=32;
- return `<div class="choices ${long?'long':''}" role="group" aria-label="Chọn đáp án câu ${q.n}">${q.en.map((txt,i)=>btn(isExam?'examChoice':'choice',`<strong>${L[i]}</strong>${long?`<span>${esc(txt)}${!isExam&&(translated||done)?`<small>${q.vi[i]}</small>`:''}</span>`:''}`,done?(q.answer===i?'correct':chosen===i?'wrong':''):i===chosen?'picked':'',i,`data-q="${q.n}" aria-pressed="${chosen===i}" ${done?'disabled':''}`)).join('')}</div>`;
+ return `<div class="choices ${long?'long':''}" role="group" aria-label="Chọn đáp án câu ${q.n}">${q.en.map((txt,i)=>btn(isExam?'examChoice':'choice',`<strong>${L[i]}</strong>${long?`<span>${esc(txt)}${!isExam&&done?`<small>${q.vi[i]}</small>`:''}</span>`:''}`,done?(q.answer===i?'correct':chosen===i?'wrong':''):i===chosen?'picked':'',i,`data-q="${q.n}" aria-pressed="${chosen===i}" ${done?'disabled':''}`)).join('')}</div>`;
 }
 function saveButton(q){return btn('save',ico('bookmark',18)+(db.saved.includes(q.n)?'Đã lưu':'Lưu câu'),db.saved.includes(q.n)?'thin on':'thin',q.n,'aria-pressed="'+db.saved.includes(q.n)+'"')}
 function answerBox(q){
@@ -229,6 +229,12 @@ function pairClick(q,button,keyboard){
  }
 }
 function updateLessonGate(q){
+ if(q.n>=32){
+  $('#typeGuide').innerHTML=typeGuide(q);
+  $('#wordTabs').innerHTML=groupTabs();
+  $('#groupActions').innerHTML=groupActions();
+  return
+ }
  const ready=lessonReady(q);
  $('#typeGuide').innerHTML=typeGuide(q);
  const reminder=$('#typingReminder');
@@ -241,6 +247,7 @@ function updateLessonGate(q){
 function typeGuide(q){
  if(!typedAll(q))return ico('pen-line',18)+'<span>Nghe và gõ lại từng từ, sau đó nối từ với nghĩa ở phần dưới.</span>';
  if(!pairedAll(q))return ico('circle-check',19)+'Đã gõ đúng hết. Tiếp theo, nối từ với nghĩa ở phần dưới nhé.';
+ if(q.n>=32)return ico('circle-check',19)+(missingWords()?'Đã xong câu '+q.n+'. Hãy làm tiếp từ vựng câu '+missingWords().n+'.':'Đã hoàn thành từ vựng của cả nhóm.');
  return ico('circle-check',19)+(result?'Đã gõ và nối đúng hết. Bạn có thể chuyển câu.':'Đã gõ và nối đúng hết. Hãy chọn đáp án và bấm Kiểm tra.')
 }
 function updateTyping(q,i,submitted=false){
@@ -260,6 +267,8 @@ function updateTyping(q,i,submitted=false){
 }
 function goToTyping(start=0){
  if(page!=='learn'||examReview||n!==db.n)go(db.n,db.checked,false,null);
+ if(n>=32&&!result)return requireGroup();
+ if(n>=32&&lessonReady(get(n))&&missingWords())switchGroupWords(missingWords().n);
  const q=get(n),length=q.words.length;
  for(let offset=0;offset<length;offset++){
   const i=(start+offset)%length;
@@ -281,6 +290,7 @@ function goToTyping(start=0){
  target?.focus()
 }
 function requireTyping(){
+ if(db.n>=32)return requireGroup();
  modal.close();goToTyping();
  toast((typedAll(get(db.n))?'Nối đúng hết các cặp ở câu ':'Gõ đúng hết từ vựng câu ')+db.n+' để chuyển câu nhé.')
 }
@@ -334,23 +344,23 @@ document.addEventListener('keydown',e=>{
  }
 });
 function lesson(){
- const q=get(n),p=part(n),t=track(q),long=p>=2,guide=db.guide;
+ if(n>=32)return groupLesson();
+ const q=get(n),p=part(n),guide=db.guide;
  const countText=queue?`Ôn tập · ${queue.indexOf(n)+1}/${queue.length}`:`Câu ${bounds[p]}–${bounds[p+1]-1}`;
 
- const prompt=long?`<div class="qtext">${esc(q.question)}${guide||translated||result?`<small>${q.viet}</small>`:''}</div>`:'';
- const hint=guide&&!examReview?`<div class="hint">${step(1,p===0?'Quan sát tranh':p===1?'Xác định điều cần nghe':'Đọc câu hỏi trước')}${prompt}<p>${q.hint}</p></div>`:prompt;
- const listening=`<div>${step(2,p===0?'Nghe 4 câu mô tả':p===1?'Nghe câu hỏi và 3 lời đáp':p===2?'Nghe hội thoại':'Nghe bài nói')}${player(q)}</div>`;
- const answers=`<div>${step(3,p===0?'Chọn đáp án đúng':p===1?'Chọn lời đáp phù hợp':'Chọn đáp án đúng')}${options(q,sel,result)}${long&&!result&&guide?btn('translate',ico('book-open',16)+(translated?'Ẩn nghĩa tiếng Việt':'Dịch các đáp án'),'thin translate'):''}</div>`;
+ const hint=guide&&!examReview?`<div class="hint">${step(1,p===0?'Quan sát tranh':'Xác định điều cần nghe')}<p>${q.hint}</p></div>`:'';
+ const listening=`<div>${step(2,p===0?'Nghe 4 câu mô tả':'Nghe câu hỏi và 3 lời đáp')}${player(q)}</div>`;
+ const answers=`<div>${step(3,p===0?'Chọn đáp án đúng':'Chọn lời đáp phù hợp')}${options(q,sel,result)}</div>`;
  return `<div class="layout wrap"><aside id="side">${sidebar()}</aside><article>
  <div class="titleRow"><div class="title"><span class="label">Part ${p+1}</span><h1>${parts[p]}</h1></div><div class="headActions">${btn('guide',`<span class="modeText">Học từng bước</span><span class="switch ${guide?'on':''}"></span>`,'mode','','role="switch" aria-label="Học từng bước" aria-checked="'+guide+'"')}${btn('drawer',ico('list-music',20),'icon mobile','','aria-label="Chọn câu và phần học"')}</div></div>
  ${queue?`<div class="reviewBanner">${countText} ${btn('finishQueue','Kết thúc ôn','thin')}</div>`:''}
  <section class="panel lesson">
- <div class="questionHead row"><h2>Câu ${String(n).padStart(2,'0')} <span>${long?'· Nhóm '+q.id+'–'+(q.id+2):(p===0?'/ 06':'· '+(n-6)+' / 25')}</span></h2><div id="save">${saveButton(q)}</div></div>
- <div class="exercise ${p===0?'photo':p===1?'listen':'reading'} ${!guide?'solo':''}">
+ <div class="questionHead row"><h2>Câu ${String(n).padStart(2,'0')} <span>${p===0?'/ 06':'· '+(n-6)+' / 25'}</span></h2><div id="save">${saveButton(q)}</div></div>
+ <div class="exercise ${p===0?'photo':'listen'} ${!guide?'solo':''}">
  ${hasPic(q)&&p===0?pic(q):''}
- ${long?`<div class="task">${hint}${hasPic(q)?pic(q):''}${listening}</div><div class="task">${answers}</div>`:`<div class="task">${hint}${listening}${answers}</div>`}
+ <div class="task">${hint}${listening}${answers}</div>
  </div>
- <div class="assist">${btn('mini',ico('ear',18)+(long?'Nghe đoạn gợi ý':'Nghe từng câu'),mini?'thin on':'thin')}${btn('text',ico('file-text',18)+'Lời thoại','thin')}${btn('tips',ico('lightbulb',18)+'Gợi ý','thin')}</div>
+ <div class="assist">${btn('mini',ico('ear',18)+'Nghe từng câu',mini?'thin on':'thin')}${btn('text',ico('file-text',18)+'Lời thoại','thin')}${btn('tips',ico('lightbulb',18)+'Gợi ý','thin')}</div>
  <div id="extra">${mini?split(q):''}</div>
  ${result?answerBox(q):''}
  ${!result||examReview?lessonActions(q):''}</section>
@@ -361,13 +371,19 @@ function lesson(){
  <div class="source">ETS 2023 · ${testTitle} · ${countText} ${btn('about','Nguồn học liệu','thin')}</div>
  </article></div>`;
 }
-function go(k,show=false,fromExam=false,nextQueue=queue){
- if(!fromExam&&k!==db.n&&!lessonReady(get(db.n)))return requireTyping();
- queue=nextQueue;
- stopAudio();page='learn';db.lastMode='learn';n=k;expanded=part(n);result=show;examReview=fromExam;sel=show?(fromExam?db.exam.ans[k]:db.attempt[k]):null;mini=translated=false;repeat=false;
+function go(k,show=false,fromExam=false,nextQueue=queue,retry=false){
+ if(!fromExam&&unitId(k)!==unitId(db.n)&&!readyToLeave(db.n))return requireTyping();
+ queue=nextQueue?unitList(nextQueue):null;
+ stopAudio();page='learn';db.lastMode='learn';n=k;expanded=part(n);result=show;examReview=fromExam;sel=show?(fromExam?db.exam.ans[k]:db.attempt[k]):null;mini=false;repeat=false;
  if(!fromExam){
   if(k!==db.n||show||db.checked)delete db.pendingChoice;
-  db.n=k;db.checked=show;if(!show)sel=db.pendingChoice??null;persist()
+  db.n=k;
+  if(k>=32)initGroup(retry&&db.groupDraft?.id!==unitId(k));
+  else{
+   delete db.groupDraft;
+   db.checked=show;if(!show)sel=db.pendingChoice??null
+  }
+  persist()
  }
  render();
 }
@@ -378,6 +394,7 @@ function render(top=true){
 }
 function navigate(dest){if(exam)return confirmExam();queue=null;page=dest;quiz=null;dictMessage='';db.lastMode=dest==='dict'?'dict':dest==='exam'&&db.inProgress?'exam':'learn';persist();if(dest==='learn')go(db.n,db.checked);else render()}
 function graded(){
+ if(n>=32)return checkGroup();
  if(sel==null){toast('Hãy chọn một đáp án trước khi kiểm tra nhé.');return}
  const q=get(n);db.attempt[n]=sel;
  db.incorrect=db.incorrect.filter(k=>k!==n);
@@ -386,10 +403,11 @@ function graded(){
  $('#feedback').scrollIntoView({block:'nearest',behavior:'smooth'});
 }
 function move(d){
- if(!examReview&&!lessonReady(get(n)))return requireTyping();
- let k=queue?queue[queue.indexOf(n)+d]:n+d;
+ if(!examReview&&!readyToLeave(n))return requireTyping();
+ const id=unitId(n);
+ let k=queue?queue[queue.indexOf(id)+d]:d===1?id+(id>=32?3:1):id<=1?0:unitId(id-1);
  if(!k||k>100){if(queue){const e=examReview;queue=null;navigate(e?'exam':'review');toast('Đã ôn hết lượt này!')}else showProgress();return}
- go(k,examReview,examReview)
+ go(k,examReview,examReview,queue,!!queue&&d>0)
 }
 function paint(t=0){
  const seek=$('#seek');if(!seek)return;
@@ -404,7 +422,7 @@ function stopAudio(){
  if(playing?.dict)endDictAudio();gen++;cancelAnimationFrame(frame);audio.pause();audio.onended=audio.onerror=audio.ontimeupdate=null;playing=null;lastClip=null;playIcon(false);
  document.querySelectorAll('.sounding').forEach(b=>b.classList.remove('sounding'))
 }
-async function playTrack(q,span=track(q).span,start=span[0],source=null,rate=db.speed,finish=null){
+async function playTrack(q,span=lessonSpan(q),start=span[0],source=null,rate=db.speed,finish=null){
  stopAudio();const id=gen;const url=mediaUrl('audio/'+q.id+'.mp3');
  if(audio.getAttribute('src')!==url){audio.src=url;audio.load()}
  playing={q,span,finish,source,rate};lastClip=playing;
@@ -422,7 +440,7 @@ async function playTrack(q,span=track(q).span,start=span[0],source=null,rate=db.
   if(id!==gen)return;
   const v=audio.currentTime;
   if(!audio.seeking&&v>=span[1])return end();
-  if(!finish)paint(Math.max(0,v-track(q).span[0]));
+  if(!finish)paint(Math.max(0,v-span[0]));
   else if($('#examtime'))$('#examtime').textContent=time(v)+' / '+time(span[1]);
   frame=requestAnimationFrame(tick)
  };
@@ -431,7 +449,7 @@ async function playTrack(q,span=track(q).span,start=span[0],source=null,rate=db.
 }
 function togglePlay(){
  if(playing&&!playing.short){const old=playing;stopAudio();lastClip=old;return}
- const q=get(n),a=track(q).span;
+ const q=get(n),a=lessonSpan(q);
  let t=+$('#seek').value+a[0];
  const x=lastClip;
  if(x&&x.q===q&&t>=x.span[0]&&t<x.span[1])return playTrack(q,x.span,t,x.source,x.rate);
@@ -507,7 +525,7 @@ function say(id,source,rate){
 function playLine(q,index,source,rate=db.speed){
  return playShort('clips/line-'+q.id+'-'+index+'.mp3',source,rate)
 }
-function playCue(q,source,rate){
+function playCue(q,source,rate=db.speed){
  if(q.n<=31)return playLine(q,q.answer+Number(q.n>6),source,rate);
  return playShort('clips/cue-'+q.n+'.mp3',source,rate)
 }
@@ -702,16 +720,16 @@ window.addEventListener('beforeunload',e=>{if(exam){saveSession();if(!saveAvaila
 function refreshSide(){
  const where=modal.open?$('#drawer'):$('#side');if(where)where.innerHTML=sidebar()
 }
-function learnQueue(ids){if(ids.length)go(ids[0],false,false,[...ids])}
+function learnQueue(ids){if(ids.length)go(ids[0],false,false,[...ids],true)}
 function filterWords(){
  let term=$('#search')?.value.trim().toLowerCase()||'';
  return filtered().filter(x=>x.w.join(' ').toLowerCase().includes(term))
 }
 document.addEventListener('input',e=>{
  if(e.target.id==='seek'){
-  const start=track(get(n)).span[0];lastClip=null;
+  const start=lessonSpan(get(n))[0];lastClip=null;
   if(playing?.short)stopAudio();
-  if(playing){playing.span=track(get(n)).span;audio.currentTime=start+ +e.target.value}
+  if(playing){playing.span=lessonSpan(get(n));audio.currentTime=start+ +e.target.value}
   paint(+e.target.value)
  }
  if(e.target.id==='search'&&$('#wordlist'))$('#wordlist').innerHTML=wordList(filterWords());
@@ -724,14 +742,14 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button[data-do]');if(!b||b.disabled)return;
  const a=b.dataset.do,v=b.dataset.v,k=+v,q=get(n),t=track(q);
  switch(a){
- default:dictEvent(a,b,k);break;
+ default:if(a.startsWith('group')||a==='goCard')groupEvent(a,b,k);else dictEvent(a,b,k);break;
  case 'home':case 'nav':modal.close();navigate(v||'learn');break;
  case 'collection':testCollection();break;
  case 'progress':if(exam)break;showProgress();break;
  case 'path':path();break;
  case 'expand':expanded=expanded===k?-1:k;refreshSide();break;
  case 'drawer':dialog('Chọn bài học','<div id="drawer">'+sidebar()+'</div>','mobileSide');break;
- case 'jump':modal.close();go(k,false,false,null);break;
+ case 'jump':modal.close();go(k,false,false,null,page==='review');break;
  case 'guide':db.guide=!db.guide;persist();render(false);toast(db.guide?'Đã bật hướng dẫn từng bước':'Đã ẩn gợi ý. Hãy thử nghe ở tốc độ 1x.');break;
  case 'save':db.saved=togg(db.saved,n);persist();$('#save').innerHTML=saveButton(q);toast(db.saved.includes(n)?'Đã lưu vào Ôn tập':'Đã bỏ lưu câu này');break;
  case 'zoom':dialog('Hình câu '+k,`<img class="zoomed" src="${examPath}media/${k}.webp" alt="Hình phóng to">`,'zoom');break;
@@ -740,7 +758,6 @@ document.addEventListener('click',e=>{
  case 'restart':playTrack(q);break;
  case 'loop':repeat=!repeat;b.classList.toggle('on',repeat);b.setAttribute('aria-pressed',repeat);toast(repeat?'Đang bật lặp lại':'Đã tắt lặp lại');break;
  case 'choice':sel=k;db.pendingChoice=k;persist();b.parentElement.querySelectorAll('button').forEach((x,i)=>{x.classList.toggle('picked',i===sel);x.setAttribute('aria-pressed',i===sel)});break;
- case 'translate':translated=!translated;$('.choices').outerHTML=options(q,sel,false);b.innerHTML=ico('book-open',16)+(translated?'Ẩn nghĩa tiếng Việt':'Dịch các đáp án');break;
  case 'check':graded();break;
  case 'mini':case 'text':{
   mini=a==='mini'?!mini:false;let txt=a==='text'&&!$('#script');
@@ -812,13 +829,21 @@ modal.addEventListener('close',()=>{if(quiz&&page==='vocab'){quiz=null;render(fa
 document.addEventListener('keydown',e=>{
  if(modal.open||page!=='learn'||e.altKey||e.ctrlKey||e.metaKey||['SELECT','INPUT','TEXTAREA'].includes(e.target.tagName))return;
  if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();togglePlay()}
- if(!result&&e.key.length===1&&L.includes(e.key.toUpperCase()))document.querySelectorAll('.choices button')[L.indexOf(e.key.toUpperCase())]?.click()
+ if(!result&&e.key.length===1&&L.includes(e.key.toUpperCase())){
+  const index=L.indexOf(e.key.toUpperCase());
+  if(n>=32){
+   const target=trio(n).find(q=>groupAnswers()[q.n]==null);
+   if(target)chooseGrouped(target.n,index);
+   else if(e.target.dataset?.do==='groupChoice')chooseGrouped(+e.target.dataset.q,index)
+  }else document.querySelectorAll('.choices button')[index]?.click()
+ }
 });
 db.typed=readTyping(db.typed);
 db.matches=readMatches(db.matches);
 db.checked=Boolean(db.checked&&db.attempt[n]!=null);
 if(db.checked){result=true;sel=db.attempt[n]}
 else if(Number.isInteger(db.pendingChoice)&&get(n).en[db.pendingChoice])sel=db.pendingChoice;
+initGroup();
 db.inProgress=validateSession(db.inProgress);
 if(db.inProgress&&db.lastMode==='exam')page='exam';
 initDict();

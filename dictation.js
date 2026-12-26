@@ -228,6 +228,8 @@ function readBackup(raw){
  };
  restored.checked=Boolean(obj.checked&&restored.attempt[restored.n]!=null);
  if(!restored.checked&&Number.isInteger(obj.pendingChoice)&&get(restored.n).en[obj.pendingChoice])restored.pendingChoice=obj.pendingChoice;
+ const draft=readGroupDraft(obj.groupDraft,restored.n);
+ if(draft)restored.groupDraft=draft;
  restored.inProgress=validateSession(obj.inProgress);
  if(restored.inProgress&&obj.lastMode==='exam')restored.lastMode='exam';
  restored.incorrect=nums.filter(i=>restored.attempt[i]!=null&&restored.attempt[i]!==get(i).answer);

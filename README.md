@@ -11,8 +11,10 @@ Nếu trình duyệt chặn tệp cục bộ, dùng GitHub Pages hoặc mở Ter
 ## Học từng bước
 
 1. Chọn đề trên thanh đầu trang. Đợi đề và âm thanh tải xong.
-2. Nghe ở 0.65x hoặc 0.8x, chọn đáp án và bấm **Kiểm tra**.
-3. Trong **Từ vựng cần nhớ**, bấm loa để nghe riêng từ hoặc cụm từ. Bấm **Nghe cả câu** để xem ngữ cảnh và nghe lại câu đó. Gõ đúng từng mục. Trong **Nối từ với nghĩa**, chọn một từ tiếng Anh và chọn nghĩa tiếng Việt tương ứng. Cặp đúng chuyển xanh. Khi gõ và nối đúng hết bạn mới sang được câu tiếp theo.
+2. Ở Part 1 và 2, nghe từng câu, chọn đáp án và bấm **Kiểm tra**. Ở Part 3 và 4, đọc trước cả ba câu rồi phát bản ghi chung. Chọn đủ ba đáp án và bấm **Kiểm tra 3 câu**. Trên điện thoại, bấm số câu để cuộn nhanh trong nhóm mà vẫn nghe tiếp.
+   - Nếu cần, dùng **Dịch 3 câu**, **Gợi ý** hoặc **Lời thoại**. Sau khi chấm, nghe lại đoạn chứa đáp án ở từng câu. Có thể làm lại cả nhóm.
+   - Mỗi nhóm lưu riêng các lựa chọn đang làm. Khi chuyển từ phiên bản cũ, các câu đã chấm và đáp án đang chọn được giữ trong đúng nhóm.
+3. Trong **Từ vựng cần nhớ**, bấm loa để nghe riêng từ hoặc cụm từ. Bấm **Nghe cả câu** để xem ngữ cảnh và nghe lại câu đó. Gõ đúng từng mục. Trong **Nối từ với nghĩa**, chọn một từ tiếng Anh và chọn nghĩa tiếng Việt tương ứng. Cặp đúng chuyển xanh. Khi gõ và nối đúng hết bạn mới sang được câu tiếp theo. Với Part 3 và 4, chọn từng số câu ở mục **Từ vựng theo câu** và hoàn thành cả ba trước khi chuyển nhóm.
    - Để luyện thêm, bấm **Nghe và chọn nghĩa** ngay dưới mục **Nối từ với nghĩa**. Bạn có thể bắt đầu ngay cả khi hai mục trên đang thu gọn.
 4. Trong **Nghe điền từ**, gõ lần lượt từng từ. Nếu sai, nghe lại chậm và dùng **Gợi ý**. Chỉ khi đúng cả câu mới mở được câu sau.
 5. Thử nghe lại ở 1x, ôn các câu sai và làm một bài thi thử chưa từng luyện.

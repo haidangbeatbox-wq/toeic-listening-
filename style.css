@@ -457,3 +457,139 @@ dialog.collection{width:min(94%,672px);padding-bottom:18px}
  .pairHead,.pairGrid{--bridge:30px}
  .pairItem{padding-inline:5px;gap:4px;font-size:.825rem}
 }
+
+/* One recording and three questions, as in Parts 3 and 4. */
+.groupLayout{width:min(1392px,95%);grid-template-columns:258px minmax(0,1fr);gap:24px;padding-top:24px}
+.groupLayout .titleRow{margin-bottom:15px}
+.groupLayout .title h1{font-size:1.65rem}
+.groupLayout article{min-width:0}
+.numbers.ranges{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding-inline:8px}
+.ranges button{display:grid;justify-items:center;align-content:center;gap:6px;min-height:46px;font-size:.85rem;font-variant-numeric:tabular-nums}
+.rangeMarks{display:flex;gap:3px}
+.rangeMarks i{width:11px;height:4px;border-radius:2px;background:#e6e6f1}
+.rangeMarks .ok{background:#18a980}.rangeMarks .bad{background:#ed8053}.rangeMarks .chosen{background:#9e84fa}
+.ranges .here i{background:#ac96f9}.ranges .here i.ok{background:#68f3bc}.ranges .here i.bad{background:#ffb796}.ranges .here i.chosen{background:white}
+.ranges button.complete{border-color:#afe6d4;color:#127454}
+.ranges button.hasMiss{border-color:#f4ceba;color:#a14820}
+.groupLesson{padding:0 22px}
+.groupLesson .questionHead{padding:17px 0 0}
+.groupLesson .questionHead h2{font-size:1.22rem}
+.groupLesson .questionHead h2 span{font-size:.94rem;color:#747994}
+.groupGuide{font-size:.92rem;line-height:1.45;margin:5px 0 0}
+.groupPlayer{margin:14px 0 18px}
+.groupPlayer .player{display:flex;align-items:center;gap:16px;padding:10px 13px}
+.groupPlayer .playline{flex:1;min-width:0;gap:12px}
+.groupPlayer .wave{height:36px}
+.groupPlayer .play{width:42px;height:42px}
+.groupPlayer .playtools{margin:0}
+.groupPlayer .time{margin-right:8px}
+.jumpWithin,.previewPrompts{display:none}
+.groupLesson>.graph{width:min(100%,480px);margin:0 auto 16px}
+.groupLesson>.graph img{max-height:190px}
+.questionTrio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:20px;scroll-margin-top:12px}
+.groupQuestion{display:grid;grid-template-rows:subgrid;grid-row:span 8;grid-template-columns:minmax(0,1fr);min-width:0;overflow-wrap:anywhere}
+.groupHeading{display:flex;align-items:flex-start;justify-content:space-between;gap:4px;grid-row:1;padding-bottom:12px}
+.groupHeading h3{font-size:1rem;line-height:1.48}
+.groupHeading h3 b{font-weight:700;color:var(--strong)}
+.groupHeading .icon{min-height:30px;min-width:26px;flex:none;margin:-2px -3px 0 0}
+.groupHeading .on svg{fill:#e4ddff}
+.groupQuestion>.groupMeaning{grid-row:2;margin:0 0 10px;color:#535b76}
+.groupHint{grid-row:3;padding:10px 12px;margin-bottom:10px;background:#fff7e6;color:#834907;border-radius:10px;font-size:.9rem}
+.groupHint .thin{display:flex;color:var(--strong);font-size:.86rem;min-height:32px;white-space:normal;text-align:left;margin-top:4px}
+.groupQuestion .choices.long{grid-row:4/8;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;row-gap:0}
+.groupQuestion .choices.long button{gap:9px;font-size:.93rem;line-height:1.45;min-height:49px;padding:9px 10px}
+.groupQuestion .choices strong{min-height:26px;min-width:26px;font-size:.86rem}
+.groupQuestion .choices button>span{min-width:0}
+.groupQuestion .choices small{margin-top:4px;font-size:.875rem}
+.groupQuestion .choices .correct strong{background:#168562;color:white}
+.groupQuestion .choices .wrong strong{background:#bf572c;color:white}
+.groupQuestion [hidden]{display:none}
+.groupQuestion .choices.long button+button{margin-top:8px}
+.groupReason{align-self:start;grid-row:8;margin-top:11px;border-radius:12px;background:#fff4e8;color:#9e4519;padding:12px;font-size:.9rem;line-height:1.5}
+.groupReason.right{background:#ebfaf4;color:#087654}
+.groupReason b{display:flex;gap:6px;align-items:center}
+.groupReason p{margin:6px 0;color:#424c62}
+.groupReason .thin{color:var(--strong);font-size:.875rem;white-space:normal;text-align:left;min-height:32px;gap:6px}
+.groupControls{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0;padding-top:15px;border-top:1px solid var(--line)}
+.groupControls .assist{gap:17px;margin:0;justify-content:flex-start;flex-wrap:wrap}
+.groupControls .assist .thin{font-size:.875rem;gap:6px}
+.groupControls .assist .thin:last-child svg{fill:none;color:inherit}
+.groupControls .assist [data-do=groupTips] svg{color:#d77d10;fill:#fff1c4}
+.groupControls .assist .on{color:var(--accent);text-decoration:underline;text-underline-offset:4px}
+#groupVocab{scroll-margin-top:12px}
+.vocabSelector{margin-top:24px}
+.vocabSelector h2{font-size:1.12rem}
+#wordTabs{display:flex;gap:7px}
+#wordTabs button,.jumpWithin button{border:1px solid #e1dcf3;color:#59617c;border-radius:10px;padding:8px 13px;font-weight:600;font-size:.91rem;min-height:40px;background:white}
+#wordTabs .current{border-color:var(--accent);background:var(--accent);color:white}
+#wordTabs button:not(.current) svg{color:#118766}
+#wordTabs .current svg{color:#bcffdd}
+@supports not (grid-template-rows:subgrid){
+ .groupQuestion{display:flex;flex-direction:column;grid-row:auto}
+ .groupHeading{min-height:74px}
+ .groupQuestion .choices.long{grid-template-rows:auto}
+}
+@media(max-width:1190px){
+ .groupLayout{grid-template-columns:229px minmax(0,1fr);gap:17px}
+ .groupLesson{padding:0 16px}.questionTrio{column-gap:12px}
+ .groupQuestion .choices.long button{padding:8px;gap:6px;font-size:.9rem}
+ .groupHeading h3{font-size:.95rem}
+ .ranges button{font-size:.8rem}
+ .numbers.ranges{padding-inline:5px;gap:4px}
+}
+@media(max-width:1050px){
+ .groupLayout{display:block;max-width:960px}
+ .groupLayout aside{display:none}
+ .groupLayout .mobile{display:inline-flex}
+}
+@media(max-width:760px){
+ .groupLayout{width:94%;padding-top:16px}
+ .groupLayout .title h1{font-size:1.32rem}
+ .groupControls{flex-wrap:wrap;gap:8px}
+ .groupControls .assist{gap:13px}
+ .groupControls .assist .thin{font-size:.86rem}
+ .groupPlayer .player{gap:10px;padding:9px}
+ .groupPlayer .playtools{gap:3px}
+ .groupPlayer .time{margin-right:2px}
+}
+@media(max-width:680px){
+ .groupLesson{padding:0 14px}
+ .groupLesson .questionHead{padding-top:14px}
+ .groupLesson .questionHead h2{font-size:1.06rem}
+ .groupLesson .questionHead h2 span{font-size:.84rem}
+ .groupGuide{font-size:.875rem;margin-top:7px}
+ .groupPlayer{position:sticky;top:0;z-index:2;background:white;margin:0 0 3px;padding:10px 0}
+ .groupPlayer .player{padding:8px 11px 5px;gap:5px;display:block}
+ .groupPlayer .play{width:38px;height:38px}
+ .groupPlayer .playtools{margin-top:3px}
+ .jumpWithin{display:flex;gap:7px;margin-top:8px}
+ .jumpWithin button{min-height:33px;flex:1;font-size:.855rem;padding:5px}
+ .jumpWithin .answered{color:#6041c5;background:#f0edff;border-color:#d8cffb}
+ .questionTrio,.groupQuestion{display:block;scroll-margin-top:153px}
+ .groupQuestion+.groupQuestion{border-top:1px solid var(--line);margin-top:17px;padding-top:16px}
+ .groupHeading{padding-bottom:9px;min-height:0}
+ .groupHeading h3{font-size:1rem}
+ .groupHeading .icon{min-width:36px;min-height:36px;margin:-4px -5px}
+ .groupQuestion .choices.long{grid-template-rows:auto;gap:0}
+ .previewPrompts{display:block;margin-top:9px}
+ .previewPrompts button{width:100%;text-align:left;justify-content:flex-start;align-items:baseline;font-size:.9rem;padding:8px 0;line-height:1.42;font-weight:500}
+ .previewPrompts button b{color:var(--accent)}
+ .previewPrompts button+button{border-top:1px solid var(--line)}
+ .groupPlayer .time{margin-right:auto}
+ .groupQuestion .choices.long button{font-size:.95rem;gap:10px;min-height:45px;padding:8px 11px}
+ .groupControls .assist,.groupControls .primary{width:100%;justify-content:space-between}
+ .groupControls .primary{justify-content:center}
+ .groupControls .assist .thin{gap:4px;font-size:.85rem}
+ .groupControls .assist{gap:4px}
+ .vocabSelector{align-items:flex-start;flex-direction:column;gap:10px}
+ #wordTabs{width:100%}#wordTabs button{flex:1;padding:7px;gap:4px;font-size:.875rem}
+ .groupLayout .afterTerms button{font-size:.87rem;min-width:0;gap:6px;padding-inline:10px}
+ .groupLayout .afterTerms{gap:6px}
+}
+@media(max-width:370px){
+ .groupLayout .title h1{font-size:1.16rem}
+ .groupLesson{padding-inline:11px}
+ .groupLesson .questionHead h2 span,.groupControls .assist svg{display:none}
+ .groupLesson .tag{font-size:.78rem;padding-inline:7px}
+ .groupLayout .afterTerms button{font-size:.82rem;padding-inline:8px}
+}
