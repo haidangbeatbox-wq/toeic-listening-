@@ -685,3 +685,30 @@ dialog.collection{width:min(94%,672px);padding-bottom:18px}
  .wordRow.toCopy:not(.fullBook .wordRow){grid-template-columns:32px minmax(0,1fr) 26px}
  .wordRow.toCopy:not(.fullBook .wordRow) .copyTerm{grid-column:2/4;grid-row:2}
 }
+
+/* Bilingual transcript. The active syllable never changes the line width. */
+.karaHead,.karaGuide,.karaGuide label{display:flex;align-items:center}
+.karaHead,.karaGuide{justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
+.karaHead .soft{min-height:36px;font-size:.875rem;gap:7px}
+.karaGuide{margin:6px 0 14px;color:#535d79;font-size:.9rem;line-height:1.55}
+.karaGuide label{gap:7px;font-weight:500;color:var(--strong);cursor:pointer;white-space:nowrap}
+.karaGuide input{margin:0;width:16px;height:16px;accent-color:var(--accent);cursor:pointer}
+.scriptline[data-kline]{padding:13px 10px;margin-inline:-10px;scroll-margin:1rem}
+.scriptline[data-kline] .icon{flex-shrink:0}
+.scriptline[data-kline]>div{min-width:0;overflow-wrap:anywhere;line-height:1.55}
+.scriptline[aria-current]{border-radius:12px;background:#ece8ff;box-shadow:inset 3px 0 var(--accent);border-color:transparent}
+.scriptline[aria-current]+.scriptline{border-color:transparent}
+.scriptline .viKara{display:block;margin-top:3px;line-height:1.85;font-size:.98rem;color:#606984}
+.inContext p.viKara{line-height:1.8;font-size:.965rem}
+.viKara .sung{color:#5422c4}
+.viKara .singing{color:white;background:#6434e6;box-shadow:0 0 0 2px #6434e6;border-radius:3px}
+.termRow:has(.inContext:not([hidden])){scroll-margin-block:70px 16px}
+@media(max-width:760px){.termRow:has(.inContext:not([hidden])){scroll-margin-bottom:calc(78px + env(safe-area-inset-bottom))}}
+@media(max-width:680px){.groupLesson #script{scroll-margin-top:150px}}
+@media(max-width:600px){
+ .karaHead{gap:6px 10px}.karaHead .soft{font-size:.8rem;padding:7px 10px}
+ .karaGuide{font-size:.84rem}.karaGuide label{min-height:28px}
+ .scriptline[data-kline]{gap:7px;padding:12px 7px;margin-inline:-7px}
+ .scriptline[data-kline] .icon{width:31px}
+ .scriptline .viKara,.inContext p.viKara{font-size:.92rem}
+}

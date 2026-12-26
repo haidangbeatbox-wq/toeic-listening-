@@ -19,7 +19,7 @@ document.getElementById('loadTest').textContent=testTitle;
 // Load only the selected test, in order. Regular scripts also work from a local ZIP.
 function loadExam(){
  const paths=activeTest===1?['lessons.js','dict-data.js']:[examPath+'data.js',examPath+'sound.js'];
- paths.push('lexicon/'+activeTest+'.js?v=10');
+ paths.push('timings.js?v=13','lexicon/'+activeTest+'.js?v=10');
  const scripts=paths.map(path=>new Promise((ok,fail)=>{
    const node=document.createElement('script');
    node.async=false;node.src=path;node.onload=ok;node.onerror=fail;
@@ -29,7 +29,7 @@ function loadExam(){
    if(typeof lessons==='undefined'||lessons.length!==100||typeof phrases==='undefined'||phrases.length!==100||
        (activeTest>1&&typeof recordings==='undefined'))throw Error('incomplete');
    const main=document.createElement('script');
-   main.src='app.js?v=12';main.onerror=loadError;
+   main.src='app.js?v=13';main.onerror=loadError;
    document.body.append(main)
  }).catch(loadError);
 }

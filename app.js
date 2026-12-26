@@ -65,10 +65,11 @@ function split(q){
  return `<div class="clips" id="clips"><p>${q.n>=32?'Nghe riêng phần liên quan đến câu này. Đọc lại câu hỏi và nghe thêm một lần.':'Bấm từng nút để nghe riêng. Đọc nhại theo hai lần, rồi nghe lại cả câu.'}</p><div class="actions">${q.n>=32?btn('cue',ico('volume-2',17)+'Nghe đoạn gợi ý','soft'):t.clips.map((c,i)=>btn('clip',ico('volume-2',17)+(q.n>6&&i===0?'Câu hỏi':L[i-(q.n>6)]),'soft',i)).join('')}</div></div>`;
 }
 function script(q){
- let t=track(q);
- return `<div class="script" id="script">${q.n>=32?`<h3>Hiểu nhanh cả đoạn</h3><p>${t.summary}</p><h3>Lời thoại song ngữ</h3><p>Bấm loa ở từng dòng để nghe lại câu đó.</p>${t.lines.map(([text,vi],j)=>`<div class="scriptline">${ib('scriptLine','volume-2','Nghe dòng '+(j+1),j)}<div><b lang="en">${esc(text)}</b><small>${esc(vi)}</small></div></div>`).join('')}<h3 class="scriptQ">Câu hỏi và lựa chọn</h3><p><b>${esc(q.question)}</b><br>${q.viet}</p>`:''}${(q.n>6&&q.n<32?[q.question,...q.en]:q.en).map((x,i)=>{
- let k=i-(q.n>6&&q.n<32);
- return `<div class="scriptline">${q.n<=31?ib('clip','volume-2','Nghe câu này',i):''}<div><b>${k<0?'':L[k]+'. '}${esc(x)}</b><small>${k<0?q.viet:q.vi[k]}</small></div></div>`}).join('')}<small>Lời nghe tham khảo được chép từ bản ghi, có thể sai khác ở tên riêng.</small></div>`;
+ const long=q.n>=32;
+ const summary=long?`<h3>Hiểu nhanh cả đoạn</h3><p>${track(q).summary}</p>`:'';
+ const choices=long?`<h3 class="scriptQ">Câu hỏi và lựa chọn</h3><p><b>${esc(q.question)}</b><br>${q.viet}</p>
+ ${q.en.map((x,k)=>`<div class="scriptline"><div><b>${L[k]}. ${esc(x)}</b><small>${q.vi[k]}</small></div></div>`).join('')}`:'';
+ return `<div class="script" id="script" data-track="${q.id}">${summary}${transcript(q)}${choices}<small>Lời nghe tham khảo được chép từ bản ghi, có thể sai khác ở tên riêng.</small></div>`;
 }
 // Keep drafts per occurrence. The same word in two recordings may have different meanings.
 const typedForm=text=>text.normalize('NFKC').trim().toLowerCase().replace(/[‘’ʼ`]/g,"'").replace(/[‐‑–—-]/g,' ').replace(/\s+/g,' ').replace(/[.?!,]+$/,'').trim();
@@ -102,7 +103,7 @@ function wordRow(q,w,i,sheet=q,idx=i){
  const id=q.n+'-'+i,marked=db.words.includes(id),canType=page==='learn'&&!examReview;
  return `<div class="wordRow termRow ${canType?'toCopy':''}" data-term="${id}">
  ${ib('wordSound','volume-2','Nghe '+esc(w[0]),id,'icon audioWord')}
- <div class="termText"><b lang="en">${esc(w[0])}</b><small>${esc(w[1])}</small>
+ <div class="termText"><b lang="en">${esc(w[0])}</b><small class="viKara" lang="vi">${viWords(w[1])}</small>
  ${btn('wordLine',wordLink(q,i),'listenLine',id,'aria-expanded="false" aria-controls="line-'+id+'"')}</div>
  ${canType?typingField(sheet,idx):''}
  ${page==='vocab'?btn('jump','Câu '+q.n,'thin',q.n):''}
@@ -316,11 +317,13 @@ function showWordLine(id,b){
   const pos=line[0].indexOf(heard),after=pos+heard.length;
   const label=printed===1?'Câu hỏi '+x.q.n:'Phương án '+x.q.n+L[j]+' · '+(j===x.q.answer?'Đáp án đúng':'Phương án nhiễu');
   const replay=btn('replayLine',ico(printed?'volume-2':'rotate-ccw',15)+(printed?'Nghe giọng đọc mẫu':'Nghe lại cả câu'),'soft',id);
-  panel.innerHTML=`<p lang="en">${esc(line[0].slice(0,pos))}<mark>${esc(heard)}</mark>${esc(line[0].slice(after))}</p><p>${esc(line[1])}</p>${printed?'<small>'+label+'</small>':''}${replay}`;
+  panel.innerHTML=`<p lang="en">${esc(line[0].slice(0,pos))}<mark>${esc(heard)}</mark>${esc(line[0].slice(after))}</p><p class="viKara" lang="vi">${viWords(line[1])}</p>${printed?'<small>'+label+'</small>':''}${replay}`;
   panel.hidden=false;
   const opener=panel.parentElement.querySelector('.listenLine');
   opener.setAttribute('aria-expanded','true');opener.innerHTML=ico('chevron-down',14)+'Ẩn câu';
  }
+ // Keep the translation in view without moving the caret out of the input.
+ panel.parentElement.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
  const source=panel.querySelector('button'),rate=Math.min(db.speed,1);
  if(!printed)playLine(x.q,j,source,rate);
  else if(b?.dataset.do!=='wordLine'){
@@ -449,11 +452,14 @@ function paint(t=0){
  const bars=$('#bars').children;
  for(let i=0;i<bars.length;i++)bars[i].classList.toggle('played',i/bars.length<t/seek.max)
 }
-function playIcon(on){
+function playIcon(on,paused=false){
+ const transcriptButton=$('[data-do=scriptPlay]');
+ if(transcriptButton)transcriptButton.innerHTML=scriptPlayLabel(on,paused);
  const b=$('.play');if(b){b.innerHTML=ico(on?'pause':'play',24);b.title=on?'Tạm dừng':'Phát bài nghe';b.setAttribute('aria-label',b.title)}
 }
-function stopAudio(){
- if(playing?.dict)endDictAudio();gen++;cancelAnimationFrame(frame);audio.pause();audio.onended=audio.onerror=audio.ontimeupdate=null;playing=null;lastClip=null;playIcon(false);
+function stopAudio(paused=false){
+ if(!paused)clearKaraoke();
+ if(playing?.dict)endDictAudio();gen++;cancelAnimationFrame(frame);audio.pause();audio.onended=audio.onerror=audio.ontimeupdate=null;playing=null;lastClip=null;playIcon(false,paused);
  document.querySelectorAll('.sounding').forEach(b=>b.classList.remove('sounding'))
 }
 async function playTrack(q,span=lessonSpan(q),start=span[0],source=null,rate=db.speed,finish=null){
@@ -474,7 +480,10 @@ async function playTrack(q,span=lessonSpan(q),start=span[0],source=null,rate=db.
   if(id!==gen)return;
   const v=audio.currentTime;
   if(!audio.seeking&&v>=span[1])return end();
-  if(!finish)paint(Math.max(0,v-span[0]));
+  if(!finish){
+   paint(Math.max(0,v-lessonSpan(q)[0]));
+   syncTranscript(q.id,v-mp3Delay(),null,null,true)
+  }
   else if($('#examtime'))$('#examtime').textContent=time(v)+' / '+time(span[1]);
   frame=requestAnimationFrame(tick)
  };
@@ -482,7 +491,7 @@ async function playTrack(q,span=lessonSpan(q),start=span[0],source=null,rate=db.
  catch(e){if(id===gen){stopAudio();if(exam){exam.paused=true;updateExamAudio()}toast('Chưa phát được âm thanh. Bấm phát lại để thử lần nữa.')}}
 }
 function togglePlay(){
- if(playing&&!playing.short){const old=playing;stopAudio();lastClip=old;return}
+ if(playing&&!playing.short){const old=playing;stopAudio(true);lastClip=old;return}
  const q=get(n),a=lessonSpan(q);
  let t=+$('#seek').value+a[0];
  const x=lastClip;
@@ -554,6 +563,7 @@ async function playShort(path,source,rate,dict=false){
   await audio.play();
   if(token===gen){
    audio.playbackRate=playing.rate;
+   if(!dict)followShortClip(path,source,token);
    if(source?.id==='drillReplay')recordHeard(source,source.dataset.v)
   }
  }catch{fail()}
@@ -745,12 +755,14 @@ document.addEventListener('input',e=>{
   const start=lessonSpan(get(n))[0];lastClip=null;
   if(playing?.short)stopAudio();
   if(playing){playing.span=lessonSpan(get(n));audio.currentTime=start+ +e.target.value}
+  if(!playing)playIcon(false);
+  syncTranscript(get(n).id,start+Number(e.target.value)-mp3Delay(),null,null,!!playing);
   paint(+e.target.value)
  }
  if(e.target.id==='search'&&$('#wordlist'))$('#wordlist').innerHTML=wordList(filterWords());
 });
 document.addEventListener('change',e=>{
- if(e.target.id==='speed'){db.speed=+e.target.value;audio.playbackRate=db.speed;if(playing)playing.rate=db.speed;$('#rate').textContent=db.speed+'x';persist()}
+ if(e.target.id==='speed'){db.speed=+e.target.value;if(lastClip)lastClip.rate=db.speed;audio.playbackRate=db.speed;if(playing)playing.rate=db.speed;$('#rate').textContent=db.speed+'x';persist()}
  if(e.target.id==='partFilter'){filterP=+e.target.value;render(false)}
 });
 document.addEventListener('click',e=>{
@@ -770,12 +782,14 @@ document.addEventListener('click',e=>{
  case 'zoom':dialog('Hình câu '+k,`<img class="zoomed" src="${examPath}media/${k}.webp" alt="Hình phóng to">`,'zoom');break;
  case 'close':modal.close();break;
  case 'play':togglePlay();break;
+ case 'scriptPlay':playTranscript(q);break;
  case 'restart':playTrack(q);break;
  case 'loop':repeat=!repeat;b.classList.toggle('on',repeat);b.setAttribute('aria-pressed',repeat);toast(repeat?'Đang bật lặp lại':'Đã tắt lặp lại');break;
  case 'choice':sel=k;db.pendingChoice=k;persist();b.parentElement.querySelectorAll('button').forEach((x,i)=>{x.classList.toggle('picked',i===sel);x.setAttribute('aria-pressed',i===sel)});break;
  case 'check':graded();break;
  case 'mini':case 'text':{
   mini=a==='mini'?!mini:false;let txt=a==='text'&&!$('#script');
+  if(playing?.source?.closest('#script'))stopAudio();
   $('#extra').innerHTML=mini?split(q):txt?script(q):'';
   $('[data-do=mini]').classList.toggle('on',mini);$('[data-do=text]').classList.toggle('on',txt);
   if(mini||txt)$('#extra').scrollIntoView({block:'nearest',behavior:'smooth'});
