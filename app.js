@@ -78,9 +78,9 @@ function readTyping(values){
   const v=values?.[id];
   if(typeof v==='string'&&v.length)drafts[id]=v.slice(0,96).replace(/[\r\n]/g,' ')
  }
- return drafts
+ return copyAliasProgress(drafts,'typed')
 }
-const draft=(q,i)=>db.typed[q.n+'-'+i]||'';
+const draft=(q,i)=>db.typed[wordKey(q,i)]||'';
 const typedRight=(q,i)=>typedForm(draft(q,i))===typedForm(q.words[i][0]);
 const typedCount=q=>q.words.filter((_,i)=>typedRight(q,i)).length;
 const typedAll=q=>typedCount(q)===q.words.length;
@@ -98,13 +98,13 @@ function typingField(q,i){
  const [status,msg]=typeState(q,i);
  return `<label class="copyTerm ${status}"><input type="text" data-type="${i}" lang="en" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="96" enterkeyhint="${i===q.words.length-1?'done':'next'}" aria-label="Gõ lại ${esc(q.words[i][0])}" aria-invalid="${status==='error'}" aria-describedby="typeNote${i}" placeholder="Gõ lại" value="${esc(draft(q,i))}"><span class="typeMark">${ico('check',18)}</span><small role="status" id="typeNote${i}">${msg}</small></label>`
 }
-function wordRow(q,w,i){
+function wordRow(q,w,i,sheet=q,idx=i){
  const id=q.n+'-'+i,marked=db.words.includes(id),canType=page==='learn'&&!examReview;
  return `<div class="wordRow termRow ${canType?'toCopy':''}" data-term="${id}">
  ${ib('wordSound','volume-2','Nghe '+esc(w[0]),id,'icon audioWord')}
  <div class="termText"><b lang="en">${esc(w[0])}</b><small>${esc(w[1])}</small>
- ${btn('wordLine',ico('headphones',14)+'Nghe cả câu','listenLine',id,'aria-expanded="false" aria-controls="line-'+id+'"')}</div>
- ${canType?typingField(q,i):''}
+ ${btn('wordLine',wordLink(q,i),'listenLine',id,'aria-expanded="false" aria-controls="line-'+id+'"')}</div>
+ ${canType?typingField(sheet,idx):''}
  ${page==='vocab'?btn('jump','Câu '+q.n,'thin',q.n):''}
  ${ib('wordSave','bookmark',marked?'Bỏ lưu từ':'Lưu từ',id,marked?'icon on':'icon')}
  <section class="inContext" id="line-${id}" hidden></section></div>`
@@ -123,14 +123,17 @@ function listeningPractice(q){
  'panel listeningPractice','current','aria-haspopup="dialog"')
 }
 // A completed pair belongs to a single occurrence, like the typing activity.
-const isPaired=(q,i)=>db.matches[q.n+'-'+i]===q.words[i][1];
+const isPaired=(q,i)=>db.matches[wordKey(q,i)]===q.words[i][1];
 const pairedCount=q=>q.words.filter((_,i)=>isPaired(q,i)).length;
 const pairedAll=q=>pairedCount(q)===q.words.length;
 const lessonReady=q=>typedAll(q)&&pairedAll(q);
 function readMatches(raw){
  const valid={};
- for(const {id,w} of words)if(raw?.[id]===w[1])valid[id]=w[1];
- return valid
+ for(const {id,w,q,i} of words){
+  const value=raw?.[id];
+  if(value&&(value===w[1]||value===q.oldMeanings?.[i]))valid[id]=w[1]
+ }
+ return copyAliasProgress(valid,'match')
 }
 // Keep each layout stable on reload. Sattolo's shuffle avoids aligned answers.
 function meaningOrder(q){
@@ -153,12 +156,12 @@ function pairLines(q,order){
  }).join('')
 }
 function pairMessage(q){
- return pairedAll(q)?'Đã nối đúng tất cả các cặp!': 'Bấm từ tiếng Anh để nghe, rồi chọn nghĩa tiếng Việt.'
+ return pairedAll(q)?(q.sheet&&!pairedAll(q.sheet)?'Đã nối đúng lượt này. Bấm “Nối tiếp” để luyện lượt sau.':'Đã nối đúng tất cả các cặp!'): 'Bấm từ tiếng Anh để nghe, rồi chọn nghĩa tiếng Việt.'
 }
 function matchPanel(q){
  pairPick=null;
  if(examReview)return '';
- const total=q.words.length,done=pairedCount(q),order=meaningOrder(q);
+ const all=q.sheet||q,total=q.words.length,done=pairedCount(all),order=meaningOrder(q);
  const item=(side,i)=>{
   const en=side==='en',ok=isPaired(q,i);
   const icon=ok?i+1:en?ico('volume-2',16):'';
@@ -167,8 +170,9 @@ function matchPanel(q){
    'pairItem '+side+(ok?' paired':''),i,
    'lang="'+side+'" '+(ok?'disabled aria-pressed="true"':'aria-pressed="false"'))
  };
- return `<details class="panel pairPanel" id="pairPanel" ${result||typedAll(q)||done?'open':''}>
-  <summary>${ico('route',21)}Nối từ với nghĩa <span class="tag" id="pairCount">${done}/${total}</span>${ico('chevron-down',19)}</summary>
+ return `<details class="panel pairPanel ${pairedAll(all)?'donePairs':''}" id="pairPanel" ${result||typedAll(q)||done?'open':''}>
+  <summary>${ico('route',21)}Nối từ với nghĩa <span class="tag" id="pairCount">${done}/${all.words.length}</span>${ico('chevron-down',19)}</summary>
+  ${q.sheet?'<div id="rounds">'+roundStatus(all)+'</div>':''}
   <div class="pairStatus ${done===total?'good':''}" id="pairStatus" role="status" aria-live="polite">${pairMessage(q)}</div>
   <div class="pairHead"><span>Tiếng Anh</span><span>Nghĩa tiếng Việt</span></div>
   <div class="pairGrid">
@@ -193,7 +197,7 @@ function pairClick(q,button,keyboard){
   if(pairPick)target(en,pairPick.i).setAttribute('aria-pressed','false');
   pairPick={i,en,errors:0};
   button.setAttribute('aria-pressed','true');
-  if(en)say(q.n+'-'+i,null);
+  if(en)say(wordKey(q,i),null);
   pairFeedback((en?'Chọn nghĩa của “':'Chọn từ tiếng Anh có nghĩa là “')+q.words[i][en?0:1]+'”.');
   if(keyboard)firstOpen(!en)?.focus();
   return
@@ -202,7 +206,7 @@ function pairClick(q,button,keyboard){
  if(i!==pairPick.i){
   button.classList.add('mismatch');
   pairPick.errors++;
-  say(q.n+'-'+word,null,.72);
+  say(wordKey(q,word),null,.72);
   if(pairPick.errors>=2){
    const hint=target(en,pairPick.i);hint.classList.add('hintPair');
    hint.querySelector('.pairBadge').innerHTML=ico('lightbulb',17);
@@ -210,8 +214,8 @@ function pairClick(q,button,keyboard){
   }else pairFeedback('Chưa khớp. Giữ ô tím và thử ô khác ở cột bên kia nhé.','retry');
   return
  }
- if(en)say(q.n+'-'+i,null);
- db.matches[q.n+'-'+i]=q.words[i][1];
+ if(en)say(wordKey(q,i),null);
+ db.matches[wordKey(q,i)]=q.words[i][1];
  pairPick=null;
  for(const side of [true,false]){
   const tile=target(side,i);
@@ -219,19 +223,24 @@ function pairClick(q,button,keyboard){
   tile.querySelector('.pairBadge').textContent=i+1
  }
  board.querySelector('.pairLines').innerHTML=pairLines(q,meaningOrder(q));
- $('#pairCount').textContent=pairedCount(q)+'/'+q.words.length;
+ const all=q.sheet||q;
+ $('#pairCount').textContent=pairedCount(all)+'/'+all.words.length;
+ board.classList.toggle('donePairs',pairedAll(all));
+ if(q.sheet)$('#rounds').innerHTML=roundStatus(all);
  const complete=pairedAll(q);
  pairFeedback(complete?pairMessage(q):'Đúng rồi! “'+q.words[i][0]+'” nghĩa là “'+q.words[i][1]+'”.','good');
  updateLessonGate(q);persist(true);
  if(keyboard){
-  if(complete)goToTyping();
+  if(complete&&q.sheet&&!pairedAll(all))$('[data-do=groupUnfinished]').focus();
+  else if(complete)goToTyping();
   else firstOpen(true)?.focus()
  }
 }
 function updateLessonGate(q){
  if(q.n>=32){
-  $('#typeGuide').innerHTML=typeGuide(q);
-  $('#wordTabs').innerHTML=groupTabs();
+  const s=workbook();
+  $('#typeGuide').textContent=bookGuide(s);
+  $('#wordAction').innerHTML=nextWordAction(s);
   $('#groupActions').innerHTML=groupActions();
   return
  }
@@ -247,7 +256,6 @@ function updateLessonGate(q){
 function typeGuide(q){
  if(!typedAll(q))return ico('pen-line',18)+'<span>Nghe và gõ lại từng từ, sau đó nối từ với nghĩa ở phần dưới.</span>';
  if(!pairedAll(q))return ico('circle-check',19)+'Đã gõ đúng hết. Tiếp theo, nối từ với nghĩa ở phần dưới nhé.';
- if(q.n>=32)return ico('circle-check',19)+(missingWords()?'Đã xong câu '+q.n+'. Hãy làm tiếp từ vựng câu '+missingWords().n+'.':'Đã hoàn thành từ vựng của cả nhóm.');
  return ico('circle-check',19)+(result?'Đã gõ và nối đúng hết. Bạn có thể chuyển câu.':'Đã gõ và nối đúng hết. Hãy chọn đáp án và bấm Kiểm tra.')
 }
 function updateTyping(q,i,submitted=false){
@@ -268,8 +276,7 @@ function updateTyping(q,i,submitted=false){
 function goToTyping(start=0){
  if(page!=='learn'||examReview||n!==db.n)go(db.n,db.checked,false,null);
  if(n>=32&&!result)return requireGroup();
- if(n>=32&&lessonReady(get(n))&&missingWords())switchGroupWords(missingWords().n);
- const q=get(n),length=q.words.length;
+ const q=wordExercise(),length=q.words.length;
  for(let offset=0;offset<length;offset++){
   const i=(start+offset)%length;
   if(!typedRight(q,i)){
@@ -280,6 +287,7 @@ function goToTyping(start=0){
   }
  }
  if(!pairedAll(q)){
+  if(n>=32)return openUnfinished();
   $('#pairPanel').open=true;
   const field=$('#pairPanel .en:not(:disabled)');
   field?.focus({preventScroll:true});
@@ -287,6 +295,7 @@ function goToTyping(start=0){
   return
  }
  const target=$(result?'[data-do=next]':'#check');
+ if(n>=32)target?.scrollIntoView({block:'center',behavior:'smooth'});
  target?.focus()
 }
 function requireTyping(){
@@ -295,21 +304,24 @@ function requireTyping(){
  toast((typedAll(get(db.n))?'Nối đúng hết các cặp ở câu ':'Gõ đúng hết từ vựng câu ')+db.n+' để chuyển câu nhé.')
 }
 function showWordLine(id,b){
- const x=byId(id),[j,heard]=x.q.heard[x.i],line=track(x.q).lines[j],panel=$('#line-'+id);
+ const x=byId(id),info=x.q.extra?.[x.i],printed=info?.kind;
+ const [j,heard]=printed?[info.index,info.text]:x.q.heard[x.i];
+ const line=printed?(printed===1?[x.q.question,x.q.viet]:[x.q.en[j],x.q.vi[j]]):track(x.q).lines[j];
+ const panel=$('#line-'+id);
  if(!panel.hidden&&b.dataset.do==='wordLine'){
   if(panel.contains(playing?.source))stopAudio();
-  panel.hidden=true;b.setAttribute('aria-expanded','false');b.innerHTML=ico('headphones',14)+'Nghe cả câu';return
+  panel.hidden=true;b.setAttribute('aria-expanded','false');b.innerHTML=wordLink(x.q,x.i);return
  }
  document.querySelectorAll('.inContext:not([hidden])').forEach(el=>{
   el.hidden=true;const opener=el.parentElement.querySelector('.listenLine');
-  opener.setAttribute('aria-expanded','false');opener.innerHTML=ico('headphones',14)+'Nghe cả câu'
+  opener.setAttribute('aria-expanded','false');const last=byId(opener.dataset.v);opener.innerHTML=wordLink(last.q,last.i)
  });
  const pos=line[0].indexOf(heard),after=pos+heard.length;
- panel.innerHTML=`<p lang="en">${esc(line[0].slice(0,pos))}<mark>${esc(heard)}</mark>${esc(line[0].slice(after))}</p><p>${esc(line[1])}</p>${btn('replayLine',ico('rotate-ccw',15)+'Nghe lại cả câu','soft',id)}`;
+ panel.innerHTML=`<p lang="en">${esc(line[0].slice(0,pos))}<mark>${esc(heard)}</mark>${esc(line[0].slice(after))}</p><p>${esc(line[1])}</p>${printed?'<small>'+(printed===1?'Câu hỏi '+x.q.n:'Phương án '+x.q.n+L[j]+' · '+(j===x.q.answer?'Đáp án đúng':'Phương án nhiễu'))+'</small>':btn('replayLine',ico('rotate-ccw',15)+'Nghe lại cả câu','soft',id)}`;
  panel.hidden=false;
  const opener=panel.parentElement.querySelector('.listenLine');
  opener.setAttribute('aria-expanded','true');opener.innerHTML=ico('chevron-down',14)+'Ẩn câu';
- playLine(x.q,j,panel.querySelector('button'),Math.min(db.speed,1))
+ if(!printed)playLine(x.q,j,panel.querySelector('button'),Math.min(db.speed,1))
 }
 function typingReminder(q){
  const left=q.words.length-typedCount(q);
@@ -329,17 +341,17 @@ function lessonActions(q){
 document.addEventListener('input',e=>{
  const field=e.target;
  if(!field.matches('[data-type]')||page!=='learn'||examReview)return;
- const i=+field.dataset.type,q=get(n);
- db.typed[n+'-'+i]=field.value.slice(0,96);
+ const i=+field.dataset.type,q=wordExercise();
+ db.typed[wordKey(q,i)]=field.value.slice(0,96);
  updateTyping(q,i);persist();
 });
 document.addEventListener('keydown',e=>{
  if(e.key!=='Enter'||e.isComposing||!e.target.matches('[data-type]')||page!=='learn'||examReview||modal.open)return;
  e.preventDefault();
- const i=+e.target.dataset.type,q=get(n);
+ const i=+e.target.dataset.type,q=wordExercise();
  if(updateTyping(q,i,true)==='right')goToTyping(i+1);
  else{
-  say(n+'-'+i,e.target.closest('.wordRow').querySelector('.audioWord'));
+  say(wordKey(q,i),e.target.closest('.wordRow').querySelector('.audioWord'));
   e.target.select()
  }
 });
@@ -482,6 +494,10 @@ function testCollection(){
  }));
 }
 function mediaUrl(path){
+ if(path.startsWith('vocab/')){
+  const x=byId(path.slice(6,-4));
+  if(x?.q.extra?.[x.i])return 'data:audio/mpeg;base64,'+wordAudio[x.w[0]]
+ }
  if(activeTest===1)return path;
  const clip=clipMap[path];
  if(clip){
@@ -519,7 +535,7 @@ async function playShort(path,source,rate,dict=false){
 function say(id,source,rate){
  const word=byId(id);
  if(!word)return;
- const recorded=activeTest>1||word.i>=(word.q.n<=31?2:1);
+ const recorded=!word.q.extra?.[word.i]&&(activeTest>1||word.i>=(word.q.n<=31?2:1));
  return playShort('vocab/'+id+'.mp3',source,rate??(recorded?Math.min(db.speed,.85):.93))
 }
 function playLine(q,index,source,rate=db.speed){
@@ -571,8 +587,10 @@ function reviewPage(){
  empty(review==='wrong'?'Chưa có câu sai':review==='saved'?'Chưa lưu câu nào':'Chưa có câu đã làm',review==='saved'?'Bấm “Lưu câu” trong bài học để tìm lại câu khó ở đây.':'Các câu bạn đã luyện sẽ được tự động phân loại ở đây.')}</section>`
 }
 function empty(h,p){return `<div class="panel empty"><img src="media/milo.svg" alt=""><h2>${h}</h2><p>${p}</p>${btn('nav','Tiếp tục học','primary','learn')}</div>`}
+addVocabulary();
 const words=lessons.flatMap(q=>q.words.map((w,i)=>({q,w,i,id:q.n+'-'+i})));
-const byId=id=>words.find(x=>x.id===id);
+for(const x of words)entryMap.set(x.id,x);
+const byId=id=>entryMap.get(id);
 function filtered(){
  return words.filter(x=>(filterP<0||part(x.q.n)===filterP)&&(viewWords==='all'||(viewWords==='saved'?db.words.includes(x.id):viewWords==='known'?db.known.includes(x.id):db.attempt[x.q.n]!=null)))
 }
@@ -586,7 +604,7 @@ function vocab(){
 }
 const wordList=list=>list.map(x=>wordRow(x.q,x.w,x.i)).join('')||'<p>Không tìm thấy từ phù hợp.</p>';
 function startDrill(scope){
- const list=scope==='current'?words.filter(x=>x.q.n===n):filterWords().sort(()=>Math.random()-.5).slice(0,8);
+ const list=scope==='current'?(n>=32?workbook().entries:words.filter(x=>x.q.n===n)):filterWords().sort(()=>Math.random()-.5).slice(0,8);
  if(!list.length)return toast('Chưa có từ nào để luyện.');
  drill={list,i:0,correct:0};
  nextSound();
@@ -779,7 +797,7 @@ document.addEventListener('click',e=>{
  case 'reviewTab':review=v;render(false);break;
  case 'reviewNow':learnQueue(review==='wrong'?db.incorrect:review==='saved'?db.saved:nums.filter(k=>db.attempt[k]!=null));break;
  case 'wordsTab':viewWords=v;render(false);break;
- case 'pairEn':case 'pairVi':pairClick(q,b,e.detail===0);break;
+ case 'pairEn':case 'pairVi':pairClick(n>=32?workbook().rounds[roundIndex]:q,b,e.detail===0);break;
  case 'typeMissing':goToTyping();break;
  case 'wordSound':if(playing?.source===b)stopAudio();else say(v,b);break;
  case 'wordLine':case 'replayLine':showWordLine(v,b);break;
@@ -820,9 +838,9 @@ document.addEventListener('click',e=>{
  case 'about':
  if(activeTest>1){
   dialog('Học liệu '+testTitle,`<p>Đề, lời thoại và đáp án từ bộ ETS TOEIC Regular Test Practice 1000 Vol. 1 LC (YBM, 2023) trong thư mục học liệu bạn cung cấp.</p>
-  <p>Âm thanh từ <a href="https://huggingface.co/datasets/mhoang0000/toeic900-assets/tree/main/exam/2023-test-${activeTest}/audio" target="_blank" rel="noopener">bộ đoạn nghe TOEIC 900</a>. ${activeTest===9?'Bốn ảnh câu 3–6 được bổ sung từ cùng bộ học liệu. ':''}Các từ và câu mẫu trích từ bài nghe gốc. Khi nhiều từ được nói liền nhau, bạn có thể nghe một phần âm lân cận.</p><p>Chữ được nhận dạng từ bản quét. Bản dịch tiếng Việt có hỗ trợ của VinAI và đoạn gợi ý được chọn tự động. Có thể còn lỗi ở tên riêng, nghĩa theo ngữ cảnh hoặc mốc cắt. Hãy đối chiếu lời thoại và bản ghi khi cần.</p><p>Điểm thi thử là số câu đúng để tự học. Mốc 400+ là mục tiêu luyện tập.</p>`);break
+  <p>Âm thanh từ <a href="https://huggingface.co/datasets/mhoang0000/toeic900-assets/tree/main/exam/2023-test-${activeTest}/audio" target="_blank" rel="noopener">bộ đoạn nghe TOEIC 900</a>. ${activeTest===9?'Bốn ảnh câu 3–6 được bổ sung từ cùng bộ học liệu. ':''}Nút “Nghe cả câu” phát đoạn gốc. Phần đọc riêng các từ bổ sung ở Part 3 và 4 dùng giọng Piper tiếng Anh Mỹ từ LibriTTS-R (<a href="https://www.openslr.org/141/" target="_blank" rel="noopener">OpenSLR 141</a>, CC BY 4.0). Khi nhiều từ được nói liền nhau, bạn có thể nghe một phần âm lân cận.</p><p>Chữ được nhận dạng từ bản quét. Bản dịch tiếng Việt có hỗ trợ của VinAI và đoạn gợi ý được chọn tự động. Có thể còn lỗi ở tên riêng, nghĩa theo ngữ cảnh hoặc mốc cắt. Hãy đối chiếu lời thoại và bản ghi khi cần.</p><p>Điểm thi thử là số câu đúng để tự học. Mốc 400+ là mục tiêu luyện tập.</p>`);break
  }
- dialog('Học liệu '+testTitle,`<p>Đề ETS TOEIC Regular Test Practice 1000 Vol. 1 LC (YBM, 2023). Tranh, bảng và câu hỏi lấy từ trang 20–31 của bản ILEC English.</p><p>Âm thanh ${testTitle} được đối chiếu theo từng câu và lấy từ <a href="https://huggingface.co/datasets/mhoang0000/toeic900-assets/tree/main/exam/2023-test-1/audio" target="_blank" rel="noopener">bộ đoạn nghe TOEIC 900</a>. Phần học cắt bớt lời dẫn và khoảng lặng. Các đoạn nghe điền từ trích từ bản ghi ${testTitle}. Các cụm từ bổ sung và câu ví dụ trích từ bản ghi gốc, thời điểm cắt có thể chênh nhẹ. Mẫu đọc trong phần điền từ và 131 mục từ ban đầu do Piper tổng hợp bằng giọng tiếng Anh Mỹ từ LibriTTS-R (<a href="https://www.openslr.org/141/" target="_blank" rel="noopener">OpenSLR 141</a>, CC BY 4.0).</p><p>Lời chép, bản dịch và đáp án được biên soạn để tự học. Đây là công cụ học độc lập, không phải bảng điểm chính thức của ETS.</p>`);break
+ dialog('Học liệu '+testTitle,`<p>Đề ETS TOEIC Regular Test Practice 1000 Vol. 1 LC (YBM, 2023). Tranh, bảng và câu hỏi lấy từ trang 20–31 của bản ILEC English.</p><p>Âm thanh ${testTitle} được đối chiếu theo từng câu và lấy từ <a href="https://huggingface.co/datasets/mhoang0000/toeic900-assets/tree/main/exam/2023-test-1/audio" target="_blank" rel="noopener">bộ đoạn nghe TOEIC 900</a>. Phần học cắt bớt lời dẫn và khoảng lặng. Các đoạn nghe điền từ trích từ bản ghi ${testTitle}. Nút “Nghe cả câu” phát đoạn gốc, thời điểm cắt có thể chênh nhẹ. Mẫu đọc trong phần điền từ, 131 mục từ ban đầu và các từ mới bổ sung ở Part 3 và 4 do Piper tổng hợp bằng giọng tiếng Anh Mỹ từ LibriTTS-R (<a href="https://www.openslr.org/141/" target="_blank" rel="noopener">OpenSLR 141</a>, CC BY 4.0).</p><p>Lời chép, bản dịch và đáp án được biên soạn để tự học. Đây là công cụ học độc lập, không phải bảng điểm chính thức của ETS.</p>`);break
  }
 });
 modal.addEventListener('close',()=>{if(quiz&&page==='vocab'){quiz=null;render(false)}});

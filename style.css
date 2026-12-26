@@ -416,7 +416,7 @@ dialog.collection{width:min(94%,672px);padding-bottom:18px}
 /* Match a spoken term to its Vietnamese meaning. */
 .pairPanel{margin-top:18px;padding:0 24px;border-radius:16px;scroll-margin-block:96px}
 .pairPanel[open]{padding-bottom:18px}
-.pairPanel:not(:has(.pairItem:not(.paired))) #pairCount{background:#e9f9f1;color:#0d7554}
+.pairPanel.donePairs #pairCount{background:#e9f9f1;color:#0d7554}
 .pairStatus{background:#f6f3ff;color:#5940a6;border-radius:11px;padding:11px 14px;line-height:1.55;font-size:.91rem;overflow-wrap:anywhere}
 .pairStatus.good{background:#e9f9f1;color:#09674d}
 .pairStatus.retry{background:#fff4ea;color:#9b410e}
@@ -517,13 +517,7 @@ dialog.collection{width:min(94%,672px);padding-bottom:18px}
 .groupControls .assist [data-do=groupTips] svg{color:#d77d10;fill:#fff1c4}
 .groupControls .assist .on{color:var(--accent);text-decoration:underline;text-underline-offset:4px}
 #groupVocab{scroll-margin-top:12px}
-.vocabSelector{margin-top:24px}
-.vocabSelector h2{font-size:1.12rem}
-#wordTabs{display:flex;gap:7px}
-#wordTabs button,.jumpWithin button{border:1px solid #e1dcf3;color:#59617c;border-radius:10px;padding:8px 13px;font-weight:600;font-size:.91rem;min-height:40px;background:white}
-#wordTabs .current{border-color:var(--accent);background:var(--accent);color:white}
-#wordTabs button:not(.current) svg{color:#118766}
-#wordTabs .current svg{color:#bcffdd}
+.jumpWithin button{border:1px solid #e1dcf3;color:#59617c;border-radius:10px;padding:8px 13px;font-weight:600;font-size:.91rem;min-height:40px;background:white}
 @supports not (grid-template-rows:subgrid){
  .groupQuestion{display:flex;flex-direction:column;grid-row:auto}
  .groupHeading{min-height:74px}
@@ -581,8 +575,6 @@ dialog.collection{width:min(94%,672px);padding-bottom:18px}
  .groupControls .primary{justify-content:center}
  .groupControls .assist .thin{gap:4px;font-size:.85rem}
  .groupControls .assist{gap:4px}
- .vocabSelector{align-items:flex-start;flex-direction:column;gap:10px}
- #wordTabs{width:100%}#wordTabs button{flex:1;padding:7px;gap:4px;font-size:.875rem}
  .groupLayout .afterTerms button{font-size:.87rem;min-width:0;gap:6px;padding-inline:10px}
  .groupLayout .afterTerms{gap:6px}
 }
@@ -592,4 +584,49 @@ dialog.collection{width:min(94%,672px);padding-bottom:18px}
  .groupLesson .questionHead h2 span,.groupControls .assist svg{display:none}
  .groupLesson .tag{font-size:.78rem;padding-inline:7px}
  .groupLayout .afterTerms button{font-size:.82rem;padding-inline:8px}
+}
+/* One workbook per recording. The three links scroll within the same list. */
+.fullBook summary .tag{font-size:.82rem}
+.bookLinks{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 14px}
+.bookLinks button,.pagePair{font-weight:600;font-size:.9rem;min-height:38px;gap:10px;color:#5537c9;border:1px solid #ded7fb;border-radius:10px;background:#faf9ff;padding:7px 12px}
+.bookLinks button:hover,.pagePair:hover{border-color:var(--accent)}
+.bookLinks b{font-size:.84rem;background:#ede9ff;min-width:23px;padding:2px 5px;border-radius:6px;line-height:1.35}
+.fullBook .typeGuide{margin-bottom:0}
+.bookMeter{position:sticky;top:0;z-index:3;background:white;display:flex;justify-content:space-between;align-items:center;min-height:59px;border-bottom:1px solid var(--line);gap:6px}
+.bookMeter b{display:flex;gap:8px;align-items:center;font-size:.93rem}
+.bookMeter .soft,.matchPages .soft{min-height:33px;font-size:.84rem;padding:5px 10px;gap:6px}
+.wordSection{scroll-margin-top:62px}
+.wordSection h3{font-size:.91rem;font-weight:650;color:#5541af;padding:12px 0 9px}
+.wordSection+.wordSection{border-top:1px solid var(--line)}
+.matchPages{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.matchPages b{font-size:.91rem;margin-right:6px}
+.pagePair{min-width:35px;min-height:35px;padding:5px 8px}
+.pagePair.finished{color:#007657;background:#ebfbf4;border-color:#9ae0c6}
+.pagePair[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}
+.matchPages .soft{margin-left:auto}
+.rephrase{margin:12px 0;padding:3px 0 2px 12px;border-left:3px solid #c9b9ff;line-height:1.45}
+.rephrase small{display:block;color:#6956a2;font-size:.8rem;margin:3px 0 1px}
+.rephrase strong{display:block;color:var(--ink);font-weight:600;margin-bottom:8px}
+.rephrase p{margin-bottom:2px}
+@media(max-width:680px){
+ .bookLinks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .bookLinks button{font-size:.8rem;gap:5px;flex-wrap:wrap;padding:7px 3px}
+ .bookLinks b{font-size:.76rem;padding:1px 3px;min-width:20px}
+ .bookMeter b{font-size:.85rem;gap:5px}
+ .bookMeter .soft,.matchPages .soft{font-size:.8rem}
+ .fullBook .wordRow.toCopy{grid-template-columns:36px minmax(0,1fr) 28px;column-gap:12px}
+ .fullBook .copyTerm{grid-column:2/4;grid-row:2}
+ .fullBook .copyTerm input{padding:9px 32px 9px 10px}
+ .fullBook .termText b{font-size:1rem}
+ .fullBook .termText small{font-size:.9rem}
+ .fullBook .audioWord{width:36px}
+ .pagePair{min-height:36px;min-width:32px}
+ .matchPages{gap:5px}
+ .fullBook summary .tag{font-size:.77rem}
+}
+@media(max-width:403px){
+ .bookLinks button{flex-direction:column}
+ .bookMeter .tag{font-size:.77rem;padding:4px}
+ .fullBook summary svg:first-child{display:none}
+ .bookMeter .soft{padding-inline:6px}
 }

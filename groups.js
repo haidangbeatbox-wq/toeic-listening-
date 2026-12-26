@@ -4,9 +4,9 @@ const unitId=k=>get(k).id;
 const trio=k=>lessons.slice(unitId(k)-1,unitId(k)+2);
 const unitList=ids=>[...new Set(ids.map(unitId))];
 const lessonSpan=q=>q.n<32?track(q).span:[0,track(q).duration];
-const noMoreWords=k=>trio(k).every(lessonReady);
+const noMoreWords=k=>lessonReady(workbook(k));
 const readyToLeave=k=>k<32?lessonReady(get(k)):!db.groupDraft&&trio(k).every(q=>db.attempt[q.n]!=null)&&noMoreWords(k);
-const missingWords=()=>trio(n).find(q=>!lessonReady(q));
+
 function groupNavigation(i){
  const items=range(i).filter(k=>unitId(k)===k);
  return '<div class="numbers ranges">'+items.map(k=>{
@@ -69,21 +69,14 @@ function groupQuestion(q){
   ${q.en.map((text,j)=>btn('groupChoice','<strong>'+L[j]+'</strong><span><span lang="en">'+esc(text)+'</span><small class="groupMeaning" '+(lang?'':'hidden')+'>'+esc(q.vi[j])+'</small></span>',
    result?(j===q.answer?'correct':choice===j?'wrong':''):(choice===j?'picked':''),j,
    `data-q="${q.n}" aria-pressed="${choice===j}" ${result?'disabled':''}`)).join('')}</div>
-  ${result?`<div class="groupReason ${right?'right':'wrongAnswer'}"><b>${ico(right?'circle-check':'circle-x',17)}${right?'Đúng · '+L[q.answer]:(choice==null?'Bỏ trống':'Bạn chọn '+L[choice])+' · Đáp án '+L[q.answer]}</b><p>${esc(q.ex)}</p>
+  ${result?`<div class="groupReason ${right?'right':'wrongAnswer'}"><b>${ico(right?'circle-check':'circle-x',17)}${right?'Đúng · '+L[q.answer]:(choice==null?'Bỏ trống':'Bạn chọn '+L[choice])+' · Đáp án '+L[q.answer]}</b><p>${esc(q.ex)}</p>${paraphrase(q)}
   ${btn('groupCue',ico('volume-2',17)+'Nghe câu chứa đáp án','thin',q.n)}</div>`:''}
  </section>`
 }
-function groupTabs(){
- return trio(n).map(q=>btn('groupWords',`Câu ${q.n}${!examReview&&lessonReady(q)?ico('circle-check',16):''}`,q.n===n?'current':'',q.n,`aria-pressed="${q.n===n}"`)).join('')
-}
-function groupVocab(){
- const q=get(n);
- return `<div class="vocabSelector row"><h2>Từ vựng theo câu</h2><div id="wordTabs" role="group" aria-label="Từ vựng theo câu">${groupTabs()}</div></div>
- ${wordPanel(q)}${matchPanel(q)}${listeningPractice(q)}`
-}
 function groupReminder(){
- const left=lessonReady(get(n))?missingWords():get(n);
- return left?btn('typeMissing',ico('pen-line',16)+'Hoàn thành từ vựng câu '+left.n,'thin'):ico('circle-check',18)+'Bạn đã gõ và nối đúng từ của cả 3 câu.'
+ const set=workbook(),left=set.words.length-typedCount(set);
+ return noMoreWords(n)?ico('circle-check',18)+'Bạn đã gõ và nối đúng từ của cả 3 câu.':
+  btn('typeMissing',ico(left?'pen-line':'route',16)+(left?'Còn '+left+' mục cần gõ':'Còn '+(set.words.length-pairedCount(set))+' cặp cần nối'),'thin')
 }
 function groupActions(){
  const ready=examReview||noMoreWords(n),id=unitId(n);
@@ -136,16 +129,9 @@ function checkGroup(){
  db.incorrect=nums.filter(k=>db.attempt[k]!=null&&db.attempt[k]!==get(k).answer);
  delete db.groupDraft;
  result=db.checked=true;
- n=db.n=missingWords()?.n??unitId(n);
+ n=db.n=unitId(n);
  persist(true);render(false);
  $('.questionTrio').scrollIntoView({block:'start',behavior:'smooth'})
-}
-function switchGroupWords(k){
- if(!result||unitId(k)!==unitId(n))return;
- if(playing?.short)stopAudio();
- n=k;if(!examReview){db.n=k;persist()}
- $('#groupVocab').innerHTML=groupVocab();
- $('#groupVocab').scrollIntoView({block:'start',behavior:'smooth'})
 }
 function requireGroup(){
  modal.close();
@@ -157,8 +143,6 @@ function requireGroup(){
   toast(blank?'Chọn đủ 3 đáp án rồi bấm Kiểm tra nhé.':'Bấm Kiểm tra 3 câu trước khi chuyển nhóm nhé.');
   return
  }
- const todo=lessonReady(get(n))?missingWords():get(n);
- if(todo&&todo.n!==n)switchGroupWords(todo.n);
  goToTyping()
 }
 function toggleGroupInfo(b,selector,label,hide,icon){
@@ -172,7 +156,9 @@ function groupEvent(a,b,k){
  case 'groupChoice':chooseGrouped(+b.dataset.q,k);break;
  case 'groupCheck':checkGroup();break;
  case 'groupRedo':initGroup(true);persist();render();break;
- case 'groupWords':switchGroupWords(k);break;
+ case 'groupRound':openRound(k);break;
+ case 'groupUnfinished':openUnfinished();break;
+ case 'groupSection':bookJump(k);break;
  case 'goCard':$('#question-'+k).scrollIntoView({block:'start',behavior:'smooth'});break;
  case 'groupSave':
   db.saved=togg(db.saved,k);persist();b.outerHTML=groupSave(get(k));toast(db.saved.includes(k)?'Đã lưu câu '+k:'Đã bỏ lưu câu '+k);break;
