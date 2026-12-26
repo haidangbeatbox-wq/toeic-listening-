@@ -222,7 +222,7 @@ function readBackup(raw){
  const answers=x=>Object.fromEntries(nums.filter(i=>Number.isInteger(x?.[i])&&x[i]>=0&&x[i]<get(i).en.length).map(i=>[i,x[i]]));
  const restored={
   n:nums.includes(obj.n)?obj.n:1,guide:obj.guide!==false,speed:[.5,.65,.75,.8,.9,1,1.25].includes(obj.speed)?obj.speed:.8,
-  attempt:answers(obj.attempt),typed:readTyping(obj.typed),matches:readMatches(obj.matches),dict,lastMode:obj.lastMode==='dict'?'dict':'learn',
+  attempt:answers(obj.attempt),typed:readTyping(obj.typed),drills:readDrills(obj.drills),matches:readMatches(obj.matches),dict,lastMode:obj.lastMode==='dict'?'dict':'learn',
   saved:list(obj.saved,k=>nums.includes(k)),known:list(obj.known,w=>byId(w)),words:list(obj.words,w=>byId(w)),
   days:list(obj.days,k=>typeof k==='string'&&/^\d{4}-\d{1,2}-\d{1,2}$/.test(k)),exam:null
  };

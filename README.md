@@ -18,6 +18,8 @@ Nếu trình duyệt chặn tệp cục bộ, dùng GitHub Pages hoặc mở Ter
    - Bấm **Gõ tiếp** để đến ô còn trống. Nhấn Enter sau mỗi mục. Phần nối nghĩa chia thành các lượt tối đa 5 cặp. Chọn **Nối tiếp** để đến lượt chưa xong. Hoàn thành cả gõ và nối trước khi chuyển nhóm. Phiên bản này giữ các ô cũ đã làm đúng và bổ sung các mục chưa học vào tổng số mục.
    - Ví dụ ở Test 01 câu 33, nghe “system seems to be down” và tìm cách diễn đạt tương đương “a computer program is not working”. Ở đây “down” có nghĩa là ngừng hoạt động.
    - Để luyện thêm, bấm **Nghe và chọn nghĩa** ngay dưới mục **Nối từ với nghĩa**. Bạn có thể bắt đầu ngay cả khi hai mục trên đang thu gọn.
+   - **Đã nghe** tăng khi âm thanh của một từ bắt đầu phát lần đầu trong lượt. Phát lại không tăng số này. **Đã xong** tăng ngay khi bạn chọn đúng, kể cả khi đã thử sai. **Đúng lần đầu** chỉ tính những từ chọn đúng ngay.
+   - Bấm dấu × để nghỉ. Mở lại **Nghe và chọn nghĩa** để tiếp tục từ chưa xong. Nếu đã chọn sai, các lựa chọn và ô sai vẫn được giữ. Bấm ảnh đại diện → **Nghe và chọn nghĩa** → **Xem chi tiết** để tìm lại bài đang học, xem kết quả hoặc luyện lại. Mỗi đề lưu riêng từng câu, từng nhóm 3 câu và lượt **Luyện tai** trong mục **Từ vựng**. Tệp sao lưu có cả tiến độ này từ phiên bản 11.
 4. Trong **Nghe điền từ**, gõ lần lượt từng từ. Nếu sai, nghe lại chậm và dùng **Gợi ý**. Chỉ khi đúng cả câu mới mở được câu sau.
 5. Thử nghe lại ở 1x, ôn các câu sai và làm một bài thi thử chưa từng luyện.
 

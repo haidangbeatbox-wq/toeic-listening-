@@ -48,9 +48,11 @@ function receiveProgress(channel){
 }
 function reviewBackup(copy){
  const sum=copy.dict.rows.reduce((v,r)=>v+r.correct,0);
- const warning=sum<totalDictWords()?'Bạn đã điền được nhiều từ hơn trên máy này. Hãy tải bản hiện tại trước khi tiếp tục.':'Bạn có thể tải bản hiện tại trước khi tiếp tục.';
+ const before=drillTotals(db.drills),after=drillTotals(copy.drills);
+ const earNotice=before.total||after.total?'<p>Nghe và chọn nghĩa · Máy này đã xong '+before.done+' từ, bản sao đã xong '+after.done+' từ.</p>':'';
+ const warning=before.done>after.done?'Bản sao có ít từ Nghe và chọn nghĩa đã hoàn thành hơn. Hãy tải bản hiện tại trước khi tiếp tục.':sum<totalDictWords()?'Bạn đã điền được nhiều từ hơn trên máy này. Hãy tải bản hiện tại trước khi tiếp tục.':'Bạn có thể tải bản hiện tại trước khi tiếp tục.';
  pendingRestore=copy;
- dialog('Khôi phục quá trình học?',`<p>Máy này có ${totalDictWords()} từ điền đúng và ${count()} câu trắc nghiệm đã làm.</p><p>Bản sao ${testTitle} có <strong>${sum} từ điền đúng</strong>, ${Object.keys(copy.attempt).length} câu trắc nghiệm đã làm và ${copy.days.length} ngày học.</p><p><strong>Khôi phục sẽ thay thế tiến độ ${testTitle} trên trình duyệt này.</strong> ${warning}</p><div class="actions">${btn('dictExport','Tải bản hiện tại','soft')}${btn('close','Hủy','outline')}${btn('confirmRestore','Khôi phục','primary')}</div>`)
+ dialog('Khôi phục quá trình học?',`<p>Máy này có ${totalDictWords()} từ điền đúng và ${count()} câu trắc nghiệm đã làm.</p><p>Bản sao ${testTitle} có <strong>${sum} từ điền đúng</strong>, ${Object.keys(copy.attempt).length} câu trắc nghiệm đã làm và ${copy.days.length} ngày học.</p>${earNotice}<p><strong>Khôi phục sẽ thay thế tiến độ ${testTitle} trên trình duyệt này.</strong> ${warning}</p><div class="actions">${btn('dictExport','Tải bản hiện tại','soft')}${btn('close','Hủy','outline')}${btn('confirmRestore','Khôi phục','primary')}</div>`)
 }
 // A partial checkpoint has only validated sentence counts and study dates.
 // Merge it without touching the learner's answers, vocabulary, exams or later work.

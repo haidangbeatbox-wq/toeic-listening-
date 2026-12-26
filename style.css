@@ -630,3 +630,42 @@ dialog.collection{width:min(94%,672px);padding-bottom:18px}
  .fullBook summary svg:first-child{display:none}
  .bookMeter .soft{padding-inline:6px}
 }
+/* Listening vocabulary progress */
+.drillHead{font-size:.94rem;color:var(--ink);margin-top:2px}
+#drillSave{display:flex;align-items:center;gap:5px;color:#13765d;font-size:.82rem}
+.drillCounts{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:4px;text-align:center;background:#f7f6ff;border-radius:12px 12px 0 0;margin-top:14px;padding:11px 0}
+.drillCounts span{font-size:.81rem;line-height:1.4;color:#646786}
+.drillCounts span+span{border-left:1px solid #e2dff5}
+.drillCounts b{display:block;color:var(--ink);font-size:1.03rem;margin-top:3px}
+.drillCounts span:nth-child(2) b{color:var(--strong)}
+.drillCounts span:last-child b{color:#09785d}
+.drillCounts+.bar{height:5px;border-radius:0 0 6px 6px;background:#eeebfa}
+.earBox>.soft{margin:18px auto}
+.drillLabel small,.earProgress small,.drillRow small,.earIntro small{display:block;margin-top:4px;color:#616781;font-weight:400;font-size:.83rem}
+.earIntro .soft,.drillRow .soft,.earProgress .soft{flex-shrink:0;font-size:.88rem}
+.earProgress{margin-top:10px;gap:7px;flex-wrap:wrap}
+.earProgress .soft{background:white}
+.drillRow{padding:17px 0;border-top:1px solid var(--line)}
+.drillRow .row{gap:6px;flex-wrap:wrap}
+.reviewSound{display:flex;gap:11px;align-items:center;padding-block:11px;border-top:1px solid var(--line)}
+.reviewSound .icon{color:var(--accent)}
+.drillSummary>p{margin:17px 0}
+.drillSummary .actions{margin-top:16px}
+@media(max-width:520px){
+ .earIntro{flex-wrap:wrap;gap:9px}
+ .earProgress{padding:12px}
+ .drillCounts{grid-template-columns:1fr 1fr 1.23fr}
+ .drillCounts span{font-size:.76rem}
+ .drillCounts b{font-size:.96rem}
+ .drillLabel small{font-size:.77rem}
+ .listeningPractice:has(.drillLabel small) .practiceStart{width:auto;min-width:38px;border-radius:9px;padding-inline:9px;flex-shrink:1}
+ .listeningPractice:has(.drillLabel small) .practiceStart span{display:inline;font-size:.78rem}
+ .listeningPractice:has(.drillLabel small) .practiceStart svg{display:none}
+}
+@media(max-width:410px){
+ .listeningPractice:has(.drillLabel small){display:grid;grid-template-columns:24px 1fr;row-gap:8px}
+ .listeningPractice:has(.drillLabel small) .practiceStart{grid-column:2;justify-self:start;margin:0;min-height:32px}
+ .drillHead{font-size:.86rem}
+ #drillSave{font-size:.75rem}
+ .drillCounts span{font-size:.71rem}
+}

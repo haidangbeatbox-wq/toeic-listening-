@@ -116,12 +116,6 @@ function wordPanel(q){
  ${q.words.map((w,i)=>wordRow(q,w,i)).join('')}
  </details>`
 }
-function listeningPractice(q){
- return btn('drill',`${ico('ear',21)}<span>Nghe và chọn nghĩa</span>
- <span class="tag">${q.words.length} từ</span>
- <span class="soft practiceStart">${ico('play',16)}<span>Bắt đầu</span></span>`,
- 'panel listeningPractice','current','aria-haspopup="dialog"')
-}
 // A completed pair belongs to a single occurrence, like the typing activity.
 const isPaired=(q,i)=>db.matches[wordKey(q,i)]===q.words[i][1];
 const pairedCount=q=>q.words.filter((_,i)=>isPaired(q,i)).length;
@@ -529,7 +523,10 @@ async function playShort(path,source,rate,dict=false){
    if(token===gen)dictPaint(phrase().span[0]+audio.currentTime)
   };
   await audio.play();
-  if(token===gen)audio.playbackRate=playing.rate
+  if(token===gen){
+   audio.playbackRate=playing.rate;
+   if(source?.id==='drillReplay')recordHeard(source,source.dataset.v)
+  }
  }catch{fail()}
 }
 function say(id,source,rate){
@@ -577,7 +574,7 @@ function scoreRows(answers){
  return parts.map((p,i)=>{const r=range(i),a=r.filter(x=>answers[x]===get(x).answer).length;return `<div class="meter"><div class="row"><strong>Part ${i+1} · ${p}</strong><span>${a}/${r.length} đúng</span></div>${bar(a/r.length*100)}</div>`}).join('')
 }
 function showProgress(){
- dialog('Tiến độ '+testTitle,`<div class="row progressLink"><b>Nghe điền từ · ${dictDone()}/100</b>${btn('dictProgress','Xem chi tiết','soft')}</div><p>Bạn đã học ${db.days.length} ngày, làm ${count()}/100 câu. Các thanh bên dưới tính số câu đúng ở lần học gần nhất, kể cả khi đã dùng gợi ý.</p>${scoreRows(db.attempt)}<p>Đã gõ đúng <strong>${lessons.reduce((sum,q)=>sum+typedCount(q),0)}/${words.length}</strong> lượt từ và cụm từ trong Luyện nghe. Đã nối đúng <strong>${Object.keys(db.matches).length}/${words.length}</strong> cặp từ và nghĩa. Tiến độ được lưu trên trình duyệt này. Kết quả thi thử được lưu riêng.</p><div class="actions">${btn('path','Lộ trình 400+','soft')}${btn('nav','Ôn tập','primary','review')}</div>${backupControls()}`)
+ dialog('Tiến độ '+testTitle,`<div class="row progressLink"><b>Nghe điền từ · ${dictDone()}/100</b>${btn('dictProgress','Xem chi tiết','soft')}</div>${drillProgressLink()}<p>Bạn đã học ${db.days.length} ngày, làm ${count()}/100 câu. Các thanh bên dưới tính số câu đúng ở lần học gần nhất, kể cả khi đã dùng gợi ý.</p>${scoreRows(db.attempt)}<p>Đã gõ đúng <strong>${lessons.reduce((sum,q)=>sum+typedCount(q),0)}/${words.length}</strong> lượt từ và cụm từ trong Luyện nghe. Đã nối đúng <strong>${Object.keys(db.matches).length}/${words.length}</strong> cặp từ và nghĩa. Tiến độ được lưu trên trình duyệt này. Kết quả thi thử được lưu riêng.</p><div class="actions">${btn('path','Lộ trình 400+','soft')}${btn('nav','Ôn tập','primary','review')}</div>${backupControls()}`)
 }
 function reviewPage(){
  const items=review==='wrong'?db.incorrect:review==='saved'?db.saved:nums.filter(x=>db.attempt[x]!=null);
@@ -597,41 +594,12 @@ function filtered(){
 function vocab(){
  let list=filtered();
  return `<section class="wrap subpage"><div class="titleRow"><h1>Từ vựng</h1>${btn('quiz',ico('layers-2',18)+'Ôn thẻ từ','primary','',!list.length?'disabled':'')}</div><p>Nghe, đọc theo rồi dùng thẻ từ để tự kiểm tra. Đã nhớ ${db.known.length}/${words.length} từ và cụm từ.</p>
- <div class="earIntro"><div><b>Nghe và chọn nghĩa</b><small>Nghe từ tiếng Anh trước khi xem chữ.</small></div>${btn('drill',ico('ear',18)+'Luyện tai','soft','all',!list.length?'disabled':'')}</div>
+ <div class="earIntro">${vocabDrillCard(list.length)}</div>
  <div class="tabs">${[['all','Tất cả'],['learned','Đã học'],['saved','Đã lưu'],['known','Đã nhớ']].map(([a,b])=>btn('wordsTab',b,viewWords===a?'active':'',a)).join('')}</div>
  <div class="filters"><label>${ico('search')}<input id="search" type="search" placeholder="Tìm từ hoặc nghĩa tiếng Việt" aria-label="Tìm từ"></label><label><select id="partFilter" aria-label="Lọc theo phần">${[-1,0,1,2,3].map(i=>`<option value="${i}" ${filterP===i?'selected':''}>${i<0?'Cả 4 phần':'Part '+(i+1)}</option>`).join('')}</select>${ico('chevron-down',17)}</label></div>
  ${list.length?`<section class="panel listPanel" id="wordlist">${wordList(list)}</section>`:empty('Chưa có từ ở mục này','Thử chọn một phần khác hoặc lưu từ trong bài học.')}</section>`
 }
 const wordList=list=>list.map(x=>wordRow(x.q,x.w,x.i)).join('')||'<p>Không tìm thấy từ phù hợp.</p>';
-function startDrill(scope){
- const list=scope==='current'?(n>=32?workbook().entries:words.filter(x=>x.q.n===n)):filterWords().sort(()=>Math.random()-.5).slice(0,8);
- if(!list.length)return toast('Chưa có từ nào để luyện.');
- drill={list,i:0,correct:0};
- nextSound();
-}
-function nextSound(){
- if(drill.i===drill.list.length){
-  dialog('Hoàn thành lượt nghe',`<p>Bạn nhận ra ${drill.correct}/${drill.list.length} từ ngay lần đầu. Hãy nhại theo các từ này, rồi nghe lại trong bài.</p>${btn('close','Xong','primary')}`);
-  return;
- }
- const x=drill.list[drill.i];drill.missed=false;
- const opts=[x,...words.filter(y=>y.w[1]!==x.w[1]&&typedForm(y.w[0])!==typedForm(x.w[0])).sort(()=>Math.random()-.5).slice(0,2)].sort(()=>Math.random()-.5);
- dialog('Nghe và chọn nghĩa',`<section class="earBox"><small>Từ ${drill.i+1} / ${drill.list.length}</small>
- ${btn('wordSound',ico('volume-2',22)+'Nghe lại','soft',x.id)}
- <div class="choices long">${opts.map((a,i)=>btn('pickMeaning','<strong>'+L[i]+'</strong>'+esc(a.w[1]),'',a.id)).join('')}</div>
- <div id="meaning" aria-live="polite"></div></section>`);
- say(x.id,modal.querySelector('[data-do=wordSound]'))
-}
-function pickMeaning(b,v){
- const x=drill.list[drill.i];
- if(x.id!==v){b.classList.add('wrong');b.disabled=true;drill.missed=true;
-  $('#meaning').innerHTML='<p>Chưa đúng. Nghe lại chậm hơn rồi chọn một trong các nghĩa còn lại.</p>';
-  say(x.id,modal.querySelector('[data-do=wordSound]'),.75);return}
- if(!drill.missed)drill.correct++;
- b.classList.add('correct');modal.querySelectorAll('[data-do=pickMeaning]').forEach(t=>t.disabled=true);
- $('#meaning').innerHTML=`<p>Đúng rồi! <strong>${esc(x.w[0])}</strong> nghĩa là “${x.w[1]}”. Đọc nhại theo hai lần nhé.</p>${btn('nextSound',drill.i+1===drill.list.length?'Xem kết quả':'Từ tiếp theo','primary')}`;
- persist(true);header()
-}
 function showCard(){
  if(quiz.i>=quiz.list.length)return dialog('Xong một lượt!',`<p>Đã nhớ ${quiz.ok}/${quiz.list.length} thẻ trong lượt này. Ôn lại các từ chưa nhớ trước khi học tiếp.</p><div class="actions">${quiz.again.length?btn('again','Ôn từ chưa nhớ','primary'):''}${btn('endQuiz','Xong','soft')}</div>`);
  let x=quiz.list[quiz.i];
@@ -812,7 +780,9 @@ document.addEventListener('click',e=>{
   break}
  case 'drill':startDrill(v);break;
  case 'pickMeaning':pickMeaning(b,v);break;
- case 'nextSound':drill.i++;nextSound();break;
+ case 'nextSound':nextSound();break;
+ case 'repeatDrill':startDrill(drill.id,true);break;
+ case 'drillHistory':drillHistory();break;
  case 'quiz':{
   const list=filterWords().sort(()=>Math.random()-.5).sort((a,b)=>+db.known.includes(a.id)-+db.known.includes(b.id)).slice(0,10);
   if(!list.length)return toast('Chọn một danh sách có từ để ôn nhé.');
@@ -843,7 +813,7 @@ document.addEventListener('click',e=>{
  dialog('Học liệu '+testTitle,`<p>Đề ETS TOEIC Regular Test Practice 1000 Vol. 1 LC (YBM, 2023). Tranh, bảng và câu hỏi lấy từ trang 20–31 của bản ILEC English.</p><p>Âm thanh ${testTitle} được đối chiếu theo từng câu và lấy từ <a href="https://huggingface.co/datasets/mhoang0000/toeic900-assets/tree/main/exam/2023-test-1/audio" target="_blank" rel="noopener">bộ đoạn nghe TOEIC 900</a>. Phần học cắt bớt lời dẫn và khoảng lặng. Các đoạn nghe điền từ trích từ bản ghi ${testTitle}. Nút “Nghe cả câu” phát đoạn gốc, thời điểm cắt có thể chênh nhẹ. Mẫu đọc trong phần điền từ, 131 mục từ ban đầu và các từ mới bổ sung ở Part 3 và 4 do Piper tổng hợp bằng giọng tiếng Anh Mỹ từ LibriTTS-R (<a href="https://www.openslr.org/141/" target="_blank" rel="noopener">OpenSLR 141</a>, CC BY 4.0).</p><p>Lời chép, bản dịch và đáp án được biên soạn để tự học. Đây là công cụ học độc lập, không phải bảng điểm chính thức của ETS.</p>`);break
  }
 });
-modal.addEventListener('close',()=>{if(quiz&&page==='vocab'){quiz=null;render(false)}});
+modal.addEventListener('close',()=>{if(!modal.open)drill=null;if(quiz&&page==='vocab'){quiz=null;render(false)}});
 document.addEventListener('keydown',e=>{
  if(modal.open||page!=='learn'||e.altKey||e.ctrlKey||e.metaKey||['SELECT','INPUT','TEXTAREA'].includes(e.target.tagName))return;
  if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();togglePlay()}
@@ -856,6 +826,7 @@ document.addEventListener('keydown',e=>{
   }else document.querySelectorAll('.choices button')[index]?.click()
  }
 });
+db.drills=readDrills(db.drills);
 db.typed=readTyping(db.typed);
 db.matches=readMatches(db.matches);
 db.checked=Boolean(db.checked&&db.attempt[n]!=null);
